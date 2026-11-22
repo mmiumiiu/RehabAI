@@ -34,6 +34,8 @@ export default function Chat() {
     setText('')
   }
 
+  // Height = visible screen (corrected for the app zoom) minus the header, page
+  // padding and — on mobile — the bottom nav, so the input is always on screen.
   return (
     <div className="flex flex-col gap-6">
       <header>

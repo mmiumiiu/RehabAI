@@ -94,7 +94,9 @@ export default function App() {
     const fullscreen = pathname.endsWith('/session') || pathname.startsWith('/games/')
     const base = pathname.startsWith('/games/') ? 1 : therapist ? 1.3 : 1.4
     const scaled = therapist || fullscreen ? base : base * factor
-    document.body.style.zoom = String(Math.round(scaled * 100) / 100)
+    const zoom = Math.round(scaled * 100) / 100
+    document.body.style.zoom = String(zoom)
+    document.documentElement.style.setProperty('--app-zoom', String(zoom))
   }, [pathname, factor])
 
   return (

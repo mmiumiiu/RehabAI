@@ -27,7 +27,7 @@ export default function PatientLayout() {
   const initials = name.slice(0, 2)
 
   return (
-    <div className="h-screen flex overflow-hidden">
+    <div className="h-app flex overflow-hidden">
       {/* Desktop sidebar — mockup: sky gradient, 1.5px right rule */}
       <aside
         className="hidden md:flex w-[250px] flex-shrink-0 flex-col gap-1.5 px-[14px] py-6 border-r-[1.5px] border-line"
