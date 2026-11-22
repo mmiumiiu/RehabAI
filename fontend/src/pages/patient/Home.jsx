@@ -7,7 +7,8 @@ import { useCheers, timeAgo } from '../../lib/useCheers.js'
 import { useLoudSteps } from '../../lib/useLoudSteps.js'
 import { useExerciseProgress } from '../../lib/useExerciseProgress.js'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { useSessionHistory, trainingStreak, startOfDay } from '../../lib/useSessionHistory.js'
+import { useSessionHistory, startOfDay } from '../../lib/useSessionHistory.js'
+import { useGarden } from '../../lib/useGarden.js'
 
 const WEEK_GOAL = 5
 const DAY_MS = 86400000
@@ -91,7 +92,8 @@ export default function Home() {
   const gamesDone = GAMES.filter((g) => playedToday.has(g.id)).length
 
   const rows = useSessionHistory()
-  const streak = trainingStreak(rows)
+  // Same streak as the garden: consecutive days with a whole program finished.
+  const { streak } = useGarden()
 
   const trainedDays = new Set(rows.map((r) => startOfDay(r.ts)))
   const weekStart = startOfWeek()
