@@ -310,14 +310,6 @@ export function nextGardenLevel(trees) {
   return GARDEN_LEVELS.find((l) => l.trees > trees) || null
 }
 
-// 1 training day = 1 tree, so the garden tracks the demo history: 22 trees puts
-// it at level 4 (สวนดอกไม้).
-export const MY_GARDEN = {
-  trees: demoTotalDays(),
-  streak: demoStreak(),
-  totalDays: demoTotalDays(),
-}
-
 // Neighbours ringing the player's plot. left/top are percentages of the map
 // box, taken from the mockup so the ring keeps its shape at any size.
 export const VILLAGE_NEIGHBORS = [

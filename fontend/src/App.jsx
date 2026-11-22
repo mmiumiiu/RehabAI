@@ -6,6 +6,7 @@ import { BIG_EXERCISES } from './lib/mockData.js'
 
 import PatientLayout from './components/PatientLayout.jsx'
 import TherapistLayout from './components/TherapistLayout.jsx'
+import GardenGrowth from './components/GardenGrowth.jsx'
 
 // Patient pages
 import Login from './pages/patient/Login.jsx'
@@ -89,6 +90,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <GardenGrowth />
       <Routes>
         {/* Patient auth */}
         <Route path="/login" element={<Login />} />
