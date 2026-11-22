@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button, ProgressRing, StatCard } from '../../components/ui.jsx'
 import { Flame, Activity, Mic, Chat, ChevronRight, Gamepad } from '../../components/icons.jsx'
 import { GAMES, useBestScores } from '../../components/GameCards.jsx'
-import { BIG_EXERCISES } from '../../lib/mockData.js'
+import { BIG_EXERCISES, DEMO_PATIENT_ID } from '../../lib/mockData.js'
+import { useCheers, timeAgo } from '../../lib/useCheers.js'
 import { useLoudSteps } from '../../lib/useLoudSteps.js'
 import { useExerciseProgress } from '../../lib/useExerciseProgress.js'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -73,6 +74,10 @@ function TrainingCard({ icon: Icon, tint, accent, title, blurb, done, total, uni
 
 export default function Home() {
   const { user } = useAuth()
+  const navigate = useNavigate()
+  // Latest message from the therapist, shown for 3 days after it arrives.
+  const latestCheer = useCheers(DEMO_PATIENT_ID)[0]
+  const showCheer = latestCheer && Date.now() - latestCheer.ts < 3 * 24 * 60 * 60 * 1000
   const loudSteps = useLoudSteps()
   const prog = useExerciseProgress()
 
@@ -111,6 +116,19 @@ export default function Home() {
           <Chat size={20} /> ข้อความจากนักกายภาพ
         </Link>
       </header>
+
+      {showCheer && (
+        <section className="rounded-card p-5 flex flex-wrap items-center gap-4 border-[1.5px]" style={{ background: '#FFF4D6', borderColor: '#FCE988' }}>
+          <div className="text-[34px] leading-none flex-shrink-0">💌</div>
+          <div className="flex-1 min-w-[220px]">
+            <div className="text-b-label font-bold" style={{ color: '#8A6500' }}>
+              กำลังใจจาก {latestCheer.from} · {timeAgo(latestCheer.ts)}
+            </div>
+            <div className="font-heading text-b-h3 font-bold text-ink-primary mt-0.5">“{latestCheer.text}”</div>
+          </div>
+          <Button variant="outline" to="/garden" className="min-h-[51px]">ดูกล่องให้กำลังใจ</Button>
+        </section>
+      )}
 
       {/* Hero — streak, today's plan, big red CTA, progress ring */}
       <section

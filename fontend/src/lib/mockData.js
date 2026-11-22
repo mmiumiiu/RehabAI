@@ -191,7 +191,7 @@ export const PATIENTS = [
   // therapist sees exactly what he sees.
   {
     id: 'p1', name: 'สมชาย ใจดี', stage: 'stage1', lastActive: 'วันนี้ 08:40',
-    initials: 'สช', daysSince: 0,
+    initials: 'สช', daysSince: 0, gardenTrees: demoTotalDays(),
     streak: demoStreak(),
     lastScore: demoLastScore(),
     weekCount: demoWeekCount(),
@@ -202,7 +202,7 @@ export const PATIENTS = [
   {
     id: 'p2', name: 'นภาพร ชื่นใจ', stage: 'stage1', lastActive: 'เมื่อวาน',
     streak: 2, lastScore: 64, weekCount: 3, initials: 'นภ',
-    daysSince: 1, totalDays: 11, avgAccuracy: 68,
+    daysSince: 1, totalDays: 11, avgAccuracy: 68, gardenTrees: 11,
     week: [
       { big: 0, loud: 0 }, { big: 14, loud: 6 }, { big: 0, loud: 0 }, { big: 12, loud: 8 },
       { big: 0, loud: 0 }, { big: 16, loud: 5 }, { big: 0, loud: 0 },
@@ -211,12 +211,25 @@ export const PATIENTS = [
   {
     id: 'p3', name: 'วิชัย ถาวรกุล', stage: 'stage2', lastActive: '4 วันก่อน',
     streak: 0, lastScore: 41, weekCount: 1, initials: 'วช',
-    daysSince: 4, totalDays: 6, avgAccuracy: 52,
+    daysSince: 4, totalDays: 6, avgAccuracy: 52, gardenTrees: 6,
     week: [
       { big: 10, loud: 4 }, { big: 0, loud: 0 }, { big: 0, loud: 0 }, { big: 0, loud: 0 },
       { big: 0, loud: 0 }, { big: 0, loud: 0 }, { big: 0, loud: 0 },
     ],
   },
+]
+
+// The signed-in patient account stands in for this therapist-side patient, so
+// cheers the therapist sends to สมชาย ใจดี reach whoever is logged in as a
+// patient, and that patient's real garden shows on the therapist side.
+export const DEMO_PATIENT_ID = 'p1'
+
+// One-tap messages on the therapist's "ส่งกำลังใจ" card.
+export const THERAPIST_CHEERS = [
+  'เก่งมากครับ ฝึกต่อเนื่องแบบนี้ดีมาก',
+  'สัปดาห์นี้ทำได้ดีขึ้นเยอะเลย',
+  'พรุ่งนี้มาฝึกต่อนะครับ เป็นกำลังใจให้',
+  'ท่าก้าวเท้ากว้างขึ้นชัดเจน ภูมิใจด้วยครับ',
 ]
 
 export const CHAT_SEED = [

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
 import FrequencyChart from '../../components/FrequencyChart.jsx'
 import LoudTargetSettings from '../../components/LoudTargetSettings.jsx'
+import TherapistGardenCheer from '../../components/TherapistGardenCheer.jsx'
 import LoudPhraseSettings from '../../components/LoudPhraseSettings.jsx'
 import { Button, StatCard } from '../../components/ui.jsx'
 import { Chat, Mic, Activity, Flame, Clock, Award, AlertTriangle, Target } from '../../components/icons.jsx'
@@ -158,6 +159,9 @@ export default function PatientDetail() {
       </div>
 
       {/* LSVT LOUD settings for this patient (not in the mockup) */}
+      <h2 className="font-heading text-b-h2 font-bold m-0 leading-[1.3]">สวนและกำลังใจ</h2>
+      <TherapistGardenCheer patient={patient} />
+
       <h2 className="font-heading text-b-h2 font-bold m-0 leading-[1.3]">ตั้งค่าการฝึกเสียงพูดของผู้ป่วยคนนี้</h2>
       <LoudTargetSettings />
       <LoudPhraseSettings />
