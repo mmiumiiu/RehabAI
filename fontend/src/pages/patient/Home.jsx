@@ -84,7 +84,10 @@ export default function Home() {
 
   // Remaining (not-yet-done-today) counts — update live as the patient finishes.
   // The whole BIG set counts, so this matches the training list and its ring.
-  const bigLeft = BIG_EXERCISES.filter((e) => !prog.big.includes(e.id)).length
+  // Only the standing exercises count toward finishing the movement program
+  // (the seated ones need a chair) — same rule as the garden.
+  const standing = BIG_EXERCISES.filter((e) => e.posture === 'standing')
+  const bigLeft = standing.filter((e) => !prog.big.includes(e.id)).length
   const loudLeft = loudSteps.filter((s) => !prog.loud.includes(s.id)).length
   const doneToday = prog.big.length + prog.loud.length
 
@@ -199,10 +202,10 @@ export default function Home() {
           accent="#157AB5"
           title="ฝึกเคลื่อนไหว"
           blurb="กล้องช่วยดูท่าทาง และบอกทันทีว่าทำถูกหรือไม่"
-          done={BIG_EXERCISES.length - bigLeft}
-          total={BIG_EXERCISES.length}
+          done={standing.length - bigLeft}
+          total={standing.length}
           unit="ท่า"
-          cta={bigLeft < BIG_EXERCISES.length ? 'ฝึกต่อ' : 'เริ่มฝึก'}
+          cta={bigLeft < standing.length ? 'ฝึกต่อ' : 'เริ่มฝึก'}
           to="/training/big"
         />
         <TrainingCard
