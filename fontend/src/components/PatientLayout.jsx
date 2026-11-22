@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Home, Chart, MapPin, Users, Chat, User, Phone, Gamepad } from './icons.jsx'
 import { Logo } from './ui.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import FontSizeControl from './FontSizeControl.jsx'
 
 // Six items, per the BRIDGE mockup sidebar. Sizes are the mockup px ÷ 1.4
 // (App.jsx applies a body zoom of 1.4 to the patient portal).
@@ -57,6 +58,7 @@ export default function PatientLayout() {
         </nav>
 
         <div className="mt-auto pt-5 flex flex-col gap-2.5">
+          <FontSizeControl compact />
           {/* Emergency — red, bottom of the sidebar */}
           <NavLink
             to="/emergency-alert"
@@ -83,6 +85,8 @@ export default function PatientLayout() {
             profile, and each page carries its own heading (as in the mockup). */}
         <header className="md:hidden flex justify-between items-center px-4 py-3 border-b-[1.5px] border-line bg-surface">
           <Logo size={32} />
+          <div className="flex items-center gap-2.5">
+          <div className="hidden sm:block"><FontSizeControl compact /></div>
           <button
             onClick={() => navigate('/profile')}
             title="โปรไฟล์"
@@ -90,6 +94,7 @@ export default function PatientLayout() {
           >
             {initials}
           </button>
+          </div>
         </header>
 
         <main className="flex-1 overflow-auto pb-20 md:pb-0">

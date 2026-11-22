@@ -7,6 +7,7 @@ import {
 import { PARKINSON_STAGES } from '../../lib/mockData.js'
 import { therapistLink } from '../../lib/services.js'
 import { useAuth } from '../../context/AuthContext.jsx'
+import FontSizeControl from '../../components/FontSizeControl.jsx'
 
 // "โปรไฟล์ของฉัน" — the "#profile" section of design/bridge-mockup.html.
 // Mockup px ÷ 1.4 (the patient portal body zoom).
@@ -105,6 +106,11 @@ export default function Profile() {
           <Camera size={22} /> แก้ไขรูป
         </Button>
       </section>
+
+      <Section title="ขนาดตัวอักษร">
+        <p className="text-b-label text-ink-secondary m-0 mb-3">เลือกขนาดที่อ่านสบายตา ใช้กับทุกหน้าในแอป (ยกเว้นหน้าฝึกที่เปิดกล้อง)</p>
+        <FontSizeControl />
+      </Section>
 
       {/* Personal details */}
       <Section title="ข้อมูลส่วนตัว">
