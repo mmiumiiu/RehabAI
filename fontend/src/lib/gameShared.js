@@ -62,34 +62,40 @@ export function sfx(kind) {
   } catch { /* audio not available */ }
 }
 
-// Sounds for the boxing game, louder than sfx() because the player stands back
-// from the screen. 'punch': a thud with a slap on top. 'ready': a beep.
+// Sounds for the boxing game, as loud as the speakers allow because the player
+// stands back from the screen. 'punch': a thud with a slap on top. 'ready': a beep.
+// Laptop speakers barely play anything under ~200 Hz, so the thud carries most of
+// its energy above that.
 export function punchSfx(kind) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)()
     const t = actx.currentTime
-    const tone = (type, f0, f1, d, v) => {
-      const o = actx.createOscillator()
+    const out = actx.createDynamicsCompressor() // keeps the stacked layers from clipping
+    out.threshold.value = -6; out.ratio.value = 12; out.attack.value = 0.001; out.release.value = 0.1
+    out.connect(actx.destination)
+    // hold: seconds at full volume before fading out
+    const play = (node, v, hold, d) => {
       const g = actx.createGain()
+      g.gain.setValueAtTime(v, t)
+      g.gain.setValueAtTime(v, t + hold)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      node.connect(g); g.connect(out)
+      node.start(t); node.stop(t + d + 0.02)
+    }
+    const tone = (type, f0, f1) => {
+      const o = actx.createOscillator()
       o.type = type
       o.frequency.setValueAtTime(f0, t)
-      o.frequency.exponentialRampToValueAtTime(f1, t + d)
-      g.gain.setValueAtTime(v, t)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
-      o.connect(g); g.connect(actx.destination)
-      o.start(t); o.stop(t + d + 0.02)
+      o.frequency.exponentialRampToValueAtTime(f1, t + 0.25)
+      return o
     }
-    if (kind === 'ready') { tone('sine', 880, 880, 0.4, 0.5); return }
-    tone('sine', 170, 45, 0.28, 0.8)
+    if (kind === 'ready') { play(tone('square', 880, 880), 0.8, 0.4, 0.5); return }
+    play(tone('sine', 170, 60), 0.5, 0.04, 0.3)
+    play(tone('triangle', 520, 180), 1, 0.05, 0.25)
     const noise = actx.createBufferSource()
-    const buf = actx.createBuffer(1, Math.round(actx.sampleRate * 0.08), actx.sampleRate)
-    const data = buf.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2
-    const low = actx.createBiquadFilter()
-    const g = actx.createGain()
-    low.type = 'lowpass'; low.frequency.value = 1800; g.gain.value = 0.5
-    noise.buffer = buf
-    noise.connect(low); low.connect(g); g.connect(actx.destination)
-    noise.start(t)
+    noise.buffer = actx.createBuffer(1, Math.round(actx.sampleRate * 0.15), actx.sampleRate)
+    const data = noise.buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    play(noise, 0.6, 0.02, 0.12)
   } catch { /* audio not available */ }
 }
