@@ -267,6 +267,9 @@ export default function GameRunner() {
   )
 }
 
+const COIN_SCALE = 1.9
+const OBSTACLE_SCALE = 1.55
+
 // ── rendering ────────────────────────────────────────────────────────────────
 function draw(ctx, W, H, g, now) {
   const hy = H * 0.3                     // horizon
@@ -334,8 +337,9 @@ function draw(ctx, W, H, g, now) {
     if (f < 0 || f > 1.15) continue
     if (!playerDrawn && f > PLAYER_F) drawPlayer()
     const x = laneX(o.lane, Math.min(f, 1.1)), y = yAt(Math.min(f, 1.1)), s = sc(Math.min(f, 1.1))
-    if (o.kind === 'coin') coin(ctx, x, y, s, now)
-    else obstacle(ctx, o.kind, x, y, s, o.hit)
+    // drawn large with dark outlines so older players can see them clearly
+    if (o.kind === 'coin') coin(ctx, x, y, s * COIN_SCALE, now)
+    else obstacle(ctx, o.kind, x, y, s * OBSTACLE_SCALE, o.hit)
   }
   if (!playerDrawn) drawPlayer()
 
@@ -357,8 +361,13 @@ function tree(ctx, x, y, s) {
 function coin(ctx, x, y, s, now) {
   const r = 26 * s, wob = Math.abs(Math.cos(now / 220))
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.8, r * 0.25, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#F7C132'; ctx.strokeStyle = '#B8860B'; ctx.lineWidth = Math.max(1, 4 * s)
-  ctx.beginPath(); ctx.ellipse(x, y - r * 2, r * (0.35 + 0.65 * wob), r, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  const rx = r * (0.35 + 0.65 * wob), cy = y - r * 1.6
+  ctx.fillStyle = '#FFD02E'; ctx.strokeStyle = '#6B4700'; ctx.lineWidth = Math.max(1.5, 5 * s)
+  ctx.beginPath(); ctx.ellipse(x, cy, rx, r, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  ctx.strokeStyle = '#C98A00'; ctx.lineWidth = Math.max(1, 3 * s)
+  ctx.beginPath(); ctx.ellipse(x, cy, rx * 0.68, r * 0.68, 0, 0, Math.PI * 2); ctx.stroke()
+  ctx.fillStyle = 'rgba(255,255,255,.75)'
+  ctx.beginPath(); ctx.ellipse(x - rx * 0.3, cy - r * 0.35, rx * 0.18, r * 0.22, 0, 0, Math.PI * 2); ctx.fill()
 }
 
 function obstacle(ctx, kind, x, y, s, hit) {
@@ -371,9 +380,11 @@ function obstacle(ctx, kind, x, y, s, hit) {
     ctx.save(); ctx.beginPath(); ctx.rect(x - w / 2, y - h - 40 * s, w, h); ctx.clip()
     for (let i = -6; i < 12; i++) { ctx.fillStyle = i % 2 ? '#F8FAFC' : '#E5234F'; quad(ctx, x - w / 2 + i * 26 * s, y - 40 * s, x - w / 2 + (i + 1) * 26 * s, y - 40 * s, x - w / 2 + (i + 1) * 26 * s + h, y - h - 40 * s, x - w / 2 + i * 26 * s + h, y - h - 40 * s) }
     ctx.restore()
+    ctx.strokeStyle = '#1F2937'; ctx.lineWidth = Math.max(1.5, 5 * s); ctx.strokeRect(x - w / 2, y - h - 40 * s, w, h)
   } else if (kind === 'cone') {
     for (const dx of [-55, 55]) {
       ctx.fillStyle = '#F97316'; quad(ctx, x + dx * s - 10 * s, y - 95 * s, x + dx * s + 10 * s, y - 95 * s, x + dx * s + 34 * s, y - 8 * s, x + dx * s - 34 * s, y - 8 * s)
+      ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = Math.max(1.5, 4 * s); ctx.stroke()
       ctx.fillStyle = '#F8FAFC'; quad(ctx, x + dx * s - 18 * s, y - 62 * s, x + dx * s + 18 * s, y - 62 * s, x + dx * s + 24 * s, y - 44 * s, x + dx * s - 24 * s, y - 44 * s)
       ctx.fillStyle = '#C2410C'; ctx.fillRect(x + dx * s - 40 * s, y - 10 * s, 80 * s, 10 * s)
     }
