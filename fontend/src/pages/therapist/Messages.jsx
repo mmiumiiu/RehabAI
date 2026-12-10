@@ -25,7 +25,8 @@ export default function Messages() {
     return () => chatService.leave()
   }, [activeId])
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+  // Scroll only the message list — scrollIntoView would also scroll the page shell.
+  useEffect(() => { const box = endRef.current?.parentElement; box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }) }, [messages])
 
   function selectPatient(id) {
     setText('')

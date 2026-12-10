@@ -25,7 +25,8 @@ export default function Chat() {
     return () => chatService.leave()
   }, [])
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+  // Scroll only the message list — scrollIntoView would also scroll the page shell.
+  useEffect(() => { const box = endRef.current?.parentElement; box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }) }, [messages])
 
   function send(e) {
     e.preventDefault()

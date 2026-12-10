@@ -52,7 +52,7 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo(0, 0)
     // The patient/therapist shells scroll their own <main>, not the window.
-    document.querySelectorAll('main').forEach((el) => { el.scrollTop = 0 })
+    document.querySelectorAll('main, .h-app').forEach((el) => { el.scrollTop = 0 })
   }, [pathname])
   return null
 }
