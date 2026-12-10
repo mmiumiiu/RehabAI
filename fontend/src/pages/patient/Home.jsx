@@ -225,7 +225,7 @@ export default function Home() {
           tint="#FDEBDD"
           accent="#C4501B"
           title="เกมฝึก"
-          blurb="เกมวิ่งหลบสิ่งกีดขวาง และเกมต่อยมวยกับเป้าและนวม"
+          blurb="วิ่งเก็บเหรียญ และต่อยมวยกับเป้าและนวม"
           done={gamesDone}
           total={GAMES.length}
           unit="เกม"
