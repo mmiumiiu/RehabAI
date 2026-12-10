@@ -45,7 +45,7 @@ export function ArenaBackdrop({ lanes = false }) {
       {lanes && (
         <>
           <polygon points="660,300 700,300 600,640 440,640" fill="#FFB020" opacity="0.10" />
-          <polygon points="740,300 780,300 1000,640 840,640" fill="#FF4B3E" opacity="0.12" />
+          <polygon points="740,300 780,300 1000,640 840,640" fill="#4DA3FF" opacity="0.12" />
         </>
       )}
     </svg>
@@ -76,17 +76,6 @@ export function HudBox({ className = '', style, children }) {
 }
 
 export const HAND_LABEL = { L: 'ซ้าย', R: 'ขวา' }
-export const HAND_COLOR = { L: '#FFB020', R: '#FF4B3E' }
-
-// Simulated punch force until the pad streams real readings.
-export function simulatedForce(min = 380, max = 980) {
-  return Math.round(min + Math.random() * (max - min))
-}
-
-// Keyboard stand-in for the gloves: F / ← = left, J / → = right.
-export function handFromKey(e) {
-  const k = e.key.toLowerCase()
-  if (k === 'f' || k === 'arrowleft' || k === 'ด') return 'L'
-  if (k === 'j' || k === 'arrowright' || k === '่') return 'R'
-  return null
-}
+// Orange = left, blue = right: keep in step with the pad's lights (ringIdle in
+// voice_punch_pad.ino) and the therapist charts (PunchResults.jsx).
+export const HAND_COLOR = { L: '#FFB020', R: '#4DA3FF' }
