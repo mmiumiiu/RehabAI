@@ -2,11 +2,11 @@ import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from '../../components/icons.jsx'
 import { PATIENTS } from '../../lib/mockData.js'
-import { getPunchResults, PUNCH_GAMES } from '../../lib/punchData.js'
+import { buildPunchResults, PUNCH_GAMES } from '../../lib/punchData.js'
+import { usePunchResults } from '../../lib/usePunchResults.js'
 
-// Therapist view of the boxing-game results (target pad + sensor gloves), in a
-// light "liquid glass" dashboard style. Data is mock until the hardware streams
-// real punches (see lib/punchData.js).
+// Therapist view of the boxing-game results measured by the ESP32 punch pad, in
+// a light "liquid glass" dashboard style. Shows the latest session of each game.
 
 const C = {
   ink: '#0e1f2a',
@@ -17,6 +17,7 @@ const C = {
   right: '#257de0',
   avg: '#0f9e82',
   off: '#9aa6b2',
+  any: '#5b6b7a', // hand unknown
 }
 const NUM = { fontFamily: 'Manrope, Sarabun, sans-serif', fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em' }
 const GLASS = {
@@ -36,39 +37,37 @@ function Legend({ color, label, line, dot }) {
   )
 }
 
-// Per-punch force, one line per hand + dashed average.
+// Per-punch force, one line per hand (or a single line when the pad couldn't
+// tell the hands apart) + dashed average.
 function PunchLines({ data }) {
   const W = 1000, H = 240, mL = 40, mB = 4
   const plotW = W - mL, plotH = H - mB
   const n = data.punches.length
-  const x = (i) => mL + (i / (n - 1)) * plotW
+  const x = (i) => mL + (n > 1 ? i / (n - 1) : 0.5) * plotW
   const y = (v) => plotH - (v / data.scaleMax) * plotH
-  const pts = (hand) => data.punches.filter((p) => p.hand === hand).map((p) => `${x(p.i).toFixed(1)},${y(p.force).toFixed(1)}`)
-  const rPts = pts('R'), lPts = pts('L')
-  const rArea = `${rPts[0].split(',')[0]},${plotH} ${rPts.join(' ')} ${rPts[rPts.length - 1].split(',')[0]},${plotH}`
+  const series = [['L', C.left], ['R', C.right], [null, C.any]]
+    .map(([hand, color]) => ({ color, punches: data.punches.filter((p) => p.hand === hand) }))
+    .filter((s) => s.punches.length)
   const avgY = y(data.avg)
 
   return (
-    <svg viewBox={`0 0 ${W} ${H + 22}`} width="100%" style={{ display: 'block', overflow: 'visible' }} role="img" aria-label={`กราฟเส้นแรงของแต่ละหมัด ${n} หมัด แยกมือซ้ายและขวา ค่าเฉลี่ย ${data.avg} นิวตัน`}>
-      <defs>
-        <linearGradient id="punchFillR" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={C.right} stopOpacity=".18" />
-          <stop offset="1" stopColor={C.right} stopOpacity="0" />
-        </linearGradient>
-      </defs>
+    <svg viewBox={`0 0 ${W} ${H + 22}`} width="100%" style={{ display: 'block', overflow: 'visible' }} role="img" aria-label={`กราฟเส้นแรงของแต่ละหมัด ${n} หมัด${data.byHand ? ' แยกมือซ้ายและขวา' : ''} ค่าเฉลี่ย ${data.avg} นิวตัน`}>
       {[0, 0.5, 1].map((t) => (
         <g key={t}>
           <line x1={mL} x2={W} y1={plotH - t * plotH} y2={plotH - t * plotH} stroke={t === 0 ? 'rgba(14,31,42,.14)' : C.grid} />
           <text x={mL - 8} y={plotH - t * plotH + 4} textAnchor="end" fontSize="11" fill={C.faint} style={NUM}>{Math.round(t * data.scaleMax)}</text>
         </g>
       ))}
-      <polygon points={rArea} fill="url(#punchFillR)" />
-      {[['L', lPts], ['R', rPts]].map(([h, p]) => (
-        <g key={h}>
-          <polyline points={p.join(' ')} fill="none" stroke={h === 'L' ? C.left : C.right} strokeWidth="7" strokeOpacity=".18" strokeLinejoin="round" />
-          <polyline points={p.join(' ')} fill="none" stroke={h === 'L' ? C.left : C.right} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
-        </g>
-      ))}
+      {series.map((s) => {
+        const line = s.punches.map((p) => `${x(p.i).toFixed(1)},${y(p.force).toFixed(1)}`).join(' ')
+        return (
+          <g key={s.color}>
+            <polyline points={line} fill="none" stroke={s.color} strokeWidth="7" strokeOpacity=".18" strokeLinejoin="round" />
+            <polyline points={line} fill="none" stroke={s.color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+            {s.punches.map((p) => <circle key={p.i} cx={x(p.i)} cy={y(p.force)} r="3" fill={s.color} />)}
+          </g>
+        )
+      })}
       {data.punches.filter((p) => p.offBeat).map((p) => (
         <circle key={p.i} cx={x(p.i)} cy={y(p.force)} r="4.5" fill={C.off} stroke="#fff" strokeWidth="2" />
       ))}
@@ -78,8 +77,8 @@ function PunchLines({ data }) {
         <text x="54" y="15" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0b7d66" style={NUM}>เฉลี่ย {data.avg} N</text>
       </g>
       {data.xMarks.map((m, i) => (
-        <text key={m} x={mL + (i / (data.xMarks.length - 1)) * plotW} y={H + 18} fontSize="11" fill={C.faint}
-          textAnchor={i === 0 ? 'start' : i === data.xMarks.length - 1 ? 'end' : 'middle'}>{m}</text>
+        <text key={m} x={data.xMarks.length > 1 ? mL + (i / (data.xMarks.length - 1)) * plotW : x(0)} y={H + 18} fontSize="11" fill={C.faint}
+          textAnchor={data.xMarks.length === 1 ? 'middle' : i === 0 ? 'start' : 'end'}>{m}</text>
       ))}
     </svg>
   )
@@ -87,16 +86,16 @@ function PunchLines({ data }) {
 
 // Average force of each session (last 10 plays).
 function SessionTrend({ history }) {
-  const W = 900, H = 170, pad = 30
+  const W = 900, H = 170
   const vals = history.map((h) => h.avg)
-  const lo = Math.min(...vals) - 20, hi = Math.max(...vals) + 20
-  const pts = vals.map((v, i) => [pad + (i * (W - 2 * pad)) / (vals.length - 1), H - 10 - ((v - lo) / (hi - lo)) * (H - 30)])
+  const lo = Math.max(0, Math.min(...vals) - 5), hi = Math.max(...vals) + 5
+  const pts = vals.map((v, i) => [((i + 0.5) * W) / vals.length, H - 10 - ((v - lo) / (hi - lo)) * (H - 30)])
   const line = pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ')
   const area = `${pts[0][0]},${H} ${line} ${pts[pts.length - 1][0]},${H}`
   const last = pts[pts.length - 1]
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }} role="img" aria-label="กราฟเส้นแรงเฉลี่ยของแต่ละครั้งที่เล่น 10 ครั้งล่าสุด">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }} role="img" aria-label={`กราฟเส้นแรงเฉลี่ยของแต่ละครั้งที่เล่น ${history.length} ครั้งล่าสุด`}>
         <defs>
           <linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={C.right} stopOpacity=".26" />
@@ -113,10 +112,10 @@ function SessionTrend({ history }) {
       </svg>
       <div className="flex justify-between mt-2">
         {history.map((h, i) => {
-          const today = i === history.length - 1
+          const latest = i === history.length - 1
           return (
-            <div key={h.date} className="flex flex-col items-center" style={{ width: `${100 / history.length}%` }}>
-              <span className="text-[13px] font-bold px-2 py-0.5 rounded-pill" style={{ ...NUM, color: today ? '#fff' : C.ink, background: today ? C.right : 'transparent' }}>{h.avg}</span>
+            <div key={h.id} className="flex flex-col items-center" style={{ width: `${100 / history.length}%` }}>
+              <span className="text-[13px] font-bold px-2 py-0.5 rounded-pill" style={{ ...NUM, color: latest ? '#fff' : C.ink, background: latest ? C.right : 'transparent' }}>{h.avg}</span>
               <span className="text-[11px]" style={{ color: C.faint }}>{h.date}</span>
             </div>
           )
@@ -142,8 +141,10 @@ export default function PunchResults() {
   const [sp, setSp] = useSearchParams()
   const gameId = sp.get('game') === 'rhythm' ? 'rhythm' : 'power'
   const patient = PATIENTS.find((p) => p.id === sp.get('patient')) || PATIENTS[0]
-  const data = useMemo(() => getPunchResults(gameId), [gameId])
-  const up = data.deltaPct >= 0
+  const sessions = usePunchResults(patient.id)
+  const data = useMemo(() => buildPunchResults(gameId, sessions), [gameId, sessions])
+  const up = data?.deltaPct >= 0
+  const handGap = data ? Math.abs(data.rightAvg - data.leftAvg) : 0
 
   const pick = (id) => {
     const next = new URLSearchParams(sp)
@@ -182,7 +183,15 @@ export default function PunchResults() {
           </div>
         </div>
 
+        {!data && (
+          <div className="p-10 text-center" style={GLASS}>
+            <div className="text-[20px] font-bold">ยังไม่มีผลการเล่นเกมนี้</div>
+            <div className="mt-1 text-[14px]" style={{ color: C.muted }}>เมื่อ {patient.name} เล่นกับเป้าชกจบเกม ผลจะแสดงที่นี่</div>
+          </div>
+        )}
+
         {/* glass stage */}
+        {data && (<>
         <div className="flex flex-col gap-4 p-4 md:p-5" style={{
           borderRadius: 34,
           background: 'linear-gradient(148deg, rgba(255,255,255,.45), rgba(255,255,255,0) 19%, rgba(255,255,255,0) 77%, rgba(255,255,255,.22)), rgba(250,253,255,.30)',
@@ -202,10 +211,10 @@ export default function PunchResults() {
               <div className="flex flex-wrap items-baseline gap-2.5">
                 <span className="text-[56px] font-extrabold leading-none" style={NUM}>{data.avg}</span>
                 <span className="text-[20px] font-semibold" style={{ color: 'rgba(255,255,255,.8)' }}>N</span>
-                <span className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-pill text-[14px] font-bold" style={{ ...NUM, background: 'rgba(255,255,255,.16)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.28)', color: up ? '#8cf0d6' : '#ffb39e' }}>
+                {data.deltaPct != null && <span className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-pill text-[14px] font-bold" style={{ ...NUM, background: 'rgba(255,255,255,.16)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.28)', color: up ? '#8cf0d6' : '#ffb39e' }}>
                   {up ? '▲' : '▼'} {up ? '+' : ''}{data.deltaPct.toFixed(1)}%
                   <span className="font-medium" style={{ color: 'rgba(255,255,255,.72)', fontFamily: 'Sarabun, sans-serif' }}>จากครั้งก่อน</span>
-                </span>
+                </span>}
               </div>
             </div>
             {data.kpis.map((k) => (
@@ -221,16 +230,17 @@ export default function PunchResults() {
             <div className="flex flex-wrap items-start gap-3 mb-3">
               <div className="flex-1 min-w-[220px]">
                 <div className="text-[17px] font-bold">แรงของแต่ละหมัดในเกมนี้</div>
-                <div className="text-[13px]" style={{ color: C.muted }}>ทั้งหมด {data.punches.length} หมัด · เส้นส้มคือมือซ้าย เส้นน้ำเงินคือมือขวา</div>
+                <div className="text-[13px]" style={{ color: C.muted }}>ทั้งหมด {data.punches.length} หมัด · {data.byHand ? 'เส้นส้มคือมือซ้าย เส้นน้ำเงินคือมือขวา ตามมือที่เกมสั่ง' : 'เกมนี้ไม่ได้แยกมือซ้าย/ขวา'}</div>
               </div>
               <div className="flex flex-wrap gap-4 text-[13px] pt-1" style={{ color: C.muted }}>
-                <Legend color={C.left} label="ซ้าย" line="solid" />
-                <Legend color={C.right} label="ขวา" line="solid" />
+                {data.byHand
+                  ? <><Legend color={C.left} label="ซ้าย" line="solid" /><Legend color={C.right} label="ขวา" line="solid" /></>
+                  : <Legend color={C.any} label="แต่ละหมัด" line="solid" />}
                 {gameId === 'rhythm' && <Legend color={C.off} label="ไม่ตรงจังหวะ" dot />}
                 <Legend color={C.avg} label="ค่าเฉลี่ย" line="dash" />
               </div>
             </div>
-            <div className="overflow-x-auto"><div className="min-w-[640px]"><PunchLines data={data} /></div></div>
+            <div className="overflow-x-auto"><div className="min-w-[440px] pt-2"><PunchLines data={data} /></div></div>
           </div>
 
           {/* bottom row */}
@@ -239,7 +249,7 @@ export default function PunchResults() {
               <div className="flex items-start justify-between mb-2">
                 <div>
                   <div className="text-[17px] font-bold">แรงเฉลี่ยของแต่ละครั้งที่เล่น</div>
-                  <div className="text-[13px]" style={{ color: C.muted }}>10 ครั้งล่าสุด</div>
+                  <div className="text-[13px]" style={{ color: C.muted }}>{data.history.length} ครั้งล่าสุด</div>
                 </div>
                 <span className="text-[13px] pt-1" style={{ color: C.muted }}><Legend color={C.right} label="ค่าเฉลี่ยต่อเกม" line="solid" /></span>
               </div>
@@ -247,18 +257,29 @@ export default function PunchResults() {
             </div>
             <div className="p-5 flex flex-col justify-center gap-4" style={{ ...GLASS, borderRadius: 28 }}>
               <div className="text-[17px] font-bold">เฉลี่ยซ้าย vs ขวา</div>
-              <HandBar label="ซ้าย" value={data.leftAvg} max={data.scaleMax} color={C.left} />
-              <HandBar label="ขวา" value={data.rightAvg} max={data.scaleMax} color={C.right} />
+              {data.byHand && (<>
+                <HandBar label="ซ้าย" value={data.leftAvg} max={data.scaleMax} color={C.left} />
+                <HandBar label="ขวา" value={data.rightAvg} max={data.scaleMax} color={C.right} />
+              </>)}
               <div className="text-[13px] leading-relaxed" style={{ color: C.muted }}>
-                {Math.abs(data.rightAvg - data.leftAvg) < 15
-                  ? 'แรงสองข้างใกล้เคียงกัน'
-                  : `มือ${data.rightAvg > data.leftAvg ? 'ขวา' : 'ซ้าย'}แรงกว่าอีกข้าง ${Math.abs(data.rightAvg - data.leftAvg)} N`}
+                {!data.byHand
+                  ? 'เป้ามีเซนเซอร์ตัวเดียว เกมนี้จึงแยกมือไม่ได้ ดูแรงซ้าย/ขวาได้จากเกมชกตามจังหวะ'
+                  : !data.leftAvg || !data.rightAvg
+                    ? 'เกมนี้ชกโดนแค่มือเดียว จึงเทียบสองข้างไม่ได้'
+                    // the pad repeats to within about 10%, so smaller gaps mean nothing
+                    : handGap < 0.15 * Math.max(data.leftAvg, data.rightAvg)
+                      ? 'แรงสองข้างใกล้เคียงกัน'
+                      : `มือ${data.rightAvg > data.leftAvg ? 'ขวา' : 'ซ้าย'}แรงกว่าอีกข้าง ${handGap} N`}
               </div>
             </div>
           </div>
         </div>
 
-        <p className="mt-3 text-[12px]" style={{ color: C.faint }}>ข้อมูลตัวอย่าง — จะแสดงผลจริงเมื่อเชื่อมต่อเป้าและนวมเซนเซอร์แล้ว</p>
+        <p className="mt-3 text-[12px]" style={{ color: C.muted }}>
+          เล่นเมื่อ {new Date(data.ts).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })} · วัดจากเป้าชก
+          {!data.calibrated && <b style={{ color: '#b4420f' }}> · เป้ายังไม่สอบเทียบ ค่า N ยังไม่ใช่ค่าจริง</b>}
+        </p>
+        </>)}
       </div>
     </div>
   )

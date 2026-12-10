@@ -93,6 +93,11 @@ npm run dev
 
 > Railway ต้องการ RAM อย่างน้อย 1 GB สำหรับ PyTorch (ใช้ plan Hobby ขึ้นไป)
 
+ผลเกมต่อยมวย (`/punch`) เก็บใน SQLite ต้องต่อที่เก็บถาวร ไม่อย่างนั้นข้อมูลหายทุกครั้งที่ deploy:
+เพิ่ม **Volume** ให้ service ตั้ง mount path เป็น `/data` แล้วเพิ่มตัวแปร `DATA_DIR=/data`
+
+> endpoint นี้ยังไม่มีการยืนยันตัวตน (เหมือน `/garden` และ `/cheers`) อย่าใช้กับข้อมูลผู้ป่วยจริง
+
 ### Frontend → Vercel
 
 1. Push โค้ดขึ้น GitHub

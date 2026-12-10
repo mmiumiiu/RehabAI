@@ -1,98 +1,58 @@
-// Mock results for the boxing games (target pad + sensor gloves).
-// Stands in for data the hardware will send per punch. Replace `getPunchResults`
-// with a real fetch once the pad/gloves stream results to the backend.
+// Turns stored boxing-game sessions (services.js → punchResults) into what the
+// therapist's results page shows.
+import { fmtClock } from './gameShared.js'
 
-const DATES = ['1 ธ.ค.', '2 ธ.ค.', '3 ธ.ค.', '4 ธ.ค.', '5 ธ.ค.', '6 ธ.ค.', '7 ธ.ค.', '8 ธ.ค.', '9 ธ.ค.', 'วันนี้']
+const avgOf = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0)
+const forcesOf = (s) => s.punches.map((p) => p.force)
+const shortDate = (ts) => new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+const clock = (seconds) => fmtClock(seconds).slice(1)
 
-// Seeded random hand order (same every load), never more than 2 of one hand in a row.
-function randomHands(n, seed) {
-  let a = seed
-  const rnd = () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296 }
-  const out = []
-  for (let i = 0; i < n; i++) {
-    let h = rnd() < 0.5 ? 'L' : 'R'
-    if (i >= 2 && out[i - 1] === h && out[i - 2] === h) h = h === 'L' ? 'R' : 'L'
-    out.push(h)
-  }
-  return out
+const COPY = {
+  power: { title: 'วัดระดับความแรง', heroLabel: 'แรงเฉลี่ยต่อหมัด (เกมนี้)' },
+  rhythm: { title: 'ชกตามจังหวะ', heroLabel: 'แรงเฉลี่ยต่อหมัด (เพลงนี้ 1 เกม)' },
 }
 
-function avgOf(arr) {
-  return arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0
-}
-
-// Game 1 — วัดระดับความแรง (power test), 3 rounds
-function powerGame() {
-  const n = 71
-  const hands = randomHands(n, 71)
-  const punches = []
-  for (let i = 0; i < n; i++) {
-    const base = 640 - i * 1.3
-    const wave = Math.sin(i * 1.7) * 120 + Math.cos(i * 0.6) * 60
-    const force = Math.round(Math.max(320, Math.min(842, base + wave + (hands[i] === 'R' ? 50 : -50))))
-    punches.push({ i, hand: hands[i], force, offBeat: false })
-  }
-  punches[33].force = 842
-  const avg = avgOf(punches.map((p) => p.force))
-  const history = [512, 530, 525, 548, 561, 555, 579, 584, 590, avg].map((v, i) => ({ date: DATES[i], avg: v }))
-  return {
-    id: 'power',
-    title: 'วัดระดับความแรง',
-    heroLabel: 'แรงเฉลี่ยต่อหมัด (เกมนี้)',
-    scaleMax: 1000,
-    xMarks: ['หมัดที่ 1', 'ยก 2', 'ยก 3', `หมัดที่ ${n}`],
-    punches,
-    history,
-    kpis: [
-      { label: 'จำนวนหมัด', value: String(n) },
-      { label: 'แรงสูงสุด', value: `${Math.max(...punches.map((p) => p.force))} N` },
-      { label: 'แรงต่ำสุด', value: `${Math.min(...punches.map((p) => p.force))} N` },
-      { label: 'เวลาเล่น', value: '3:00' },
-    ],
-  }
-}
-
-// Game 2 — ชกตามจังหวะ (rhythm game for older adults)
-function rhythmGame() {
-  const n = 118
-  const hands = randomHands(n, 118)
-  const punches = []
-  for (let i = 0; i < n; i++) {
-    const wave = Math.sin(i * 1.3) * 45 + Math.cos(i * 0.45) * 30
-    const force = Math.round(Math.max(140, Math.min(420, 270 - i * 0.35 + wave + (hands[i] === 'R' ? 20 : -20))))
-    punches.push({ i, hand: hands[i], force, offBeat: i % 9 === 4 || i % 13 === 7 })
-  }
-  const avg = avgOf(punches.map((p) => p.force))
-  const onBeat = Math.round((punches.filter((p) => !p.offBeat).length / n) * 100)
-  const history = [198, 205, 207, 215, 221, 228, 232, 238, 244, avg].map((v, i) => ({ date: DATES[i], avg: v }))
-  return {
-    id: 'rhythm',
-    title: 'ชกตามจังหวะ',
-    heroLabel: 'แรงเฉลี่ยต่อหมัด (เพลงนี้ 1 เกม)',
-    scaleMax: 500,
-    xMarks: ['หมัดที่ 1', '1:00', '2:00', `หมัดที่ ${n}`],
-    punches,
-    history,
-    kpis: [
-      { label: 'จำนวนหมัด', value: String(n) },
-      { label: 'ตรงจังหวะ', value: `${onBeat}%` },
-      { label: 'แรงสูงสุด', value: `${Math.max(...punches.map((p) => p.force))} N` },
-      { label: 'เวลาเล่น', value: '3:00' },
-    ],
-  }
-}
-
-export function getPunchResults(gameId) {
-  const g = gameId === 'rhythm' ? rhythmGame() : powerGame()
-  const forces = g.punches.map((p) => p.force)
+// sessions: newest first. Returns null when this game hasn't been played yet.
+export function buildPunchResults(gameId, sessions) {
+  const mine = sessions.filter((s) => s.game === gameId && s.punches.length)
+  if (!mine.length) return null
+  const latest = mine[0]
+  const forces = forcesOf(latest)
+  const n = forces.length
   const avg = avgOf(forces)
-  const prev = g.history[g.history.length - 2].avg
+  const prev = mine[1] ? avgOf(forcesOf(mine[1])) : 0
+  const max = Math.max(...forces)
+  const hand = (h) => latest.punches.filter((p) => p.hand === h).map((p) => p.force)
+  const left = hand('L'), right = hand('R')
+  const onBeat = latest.punches.filter((p) => !p.offBeat).length
+
   return {
-    ...g,
+    ...COPY[gameId],
+    id: latest.id,
+    ts: latest.ts,
+    calibrated: latest.calibrated,
+    punches: latest.punches.map((p, i) => ({ ...p, i })),
     avg,
-    deltaPct: ((avg - prev) / prev) * 100,
-    leftAvg: avgOf(g.punches.filter((p) => p.hand === 'L').map((p) => p.force)),
-    rightAvg: avgOf(g.punches.filter((p) => p.hand === 'R').map((p) => p.force)),
+    deltaPct: prev ? ((avg - prev) / prev) * 100 : null, // null: nothing to compare with
+    scaleMax: Math.max(50, Math.ceil(max / 50) * 50),
+    xMarks: n > 1 ? ['หมัดที่ 1', `หมัดที่ ${n}`] : ['หมัดที่ 1'],
+    byHand: left.length + right.length > 0,
+    leftAvg: avgOf(left),
+    rightAvg: avgOf(right),
+    history: mine.slice(0, 10).reverse().map((s) => ({ id: s.id, date: shortDate(s.ts), avg: avgOf(forcesOf(s)) })),
+    kpis: gameId === 'rhythm'
+      ? [
+        { label: 'ชกได้', value: `${n}/${latest.cues}` },
+        { label: 'ตรงจังหวะ', value: `${Math.round((onBeat / n) * 100)}%` },
+        { label: 'แรงสูงสุด', value: `${max} N` },
+        { label: 'เวลาเล่น', value: clock(latest.seconds) },
+      ]
+      : [
+        { label: 'จำนวนหมัด', value: String(n) },
+        { label: 'แรงสูงสุด', value: `${max} N` },
+        { label: 'แรงต่ำสุด', value: `${Math.min(...forces)} N` },
+        { label: 'เวลาเล่น', value: clock(latest.seconds) },
+      ],
   }
 }
 

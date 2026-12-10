@@ -1,5 +1,7 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ArenaBackdrop, FontLink, PUNCH_CSS, PUNCH_FONT } from '../../components/PunchScene.jsx'
+import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
+import { usePunchResults } from '../../lib/usePunchResults.js'
 
 // Shown after either boxing game: praise only, no numbers (the numbers go to the
 // therapist's dashboard).
@@ -16,6 +18,8 @@ function Star() {
 export default function PunchDone() {
   const [sp] = useSearchParams()
   const copy = COPY[sp.get('game')] || COPY.power
+  const played = useLocation().state?.punches > 0
+  const waiting = usePunchResults(DEMO_PATIENT_ID).some((s) => s.localOnly)
 
   return (
     <div className="fixed inset-0 overflow-hidden text-[#F3F1EC]" style={{ fontFamily: PUNCH_FONT, background: 'radial-gradient(ellipse at 50% 38%, #4A2A30 0%, #1A1520 50%, #0B0A0F 100%)' }}>
@@ -36,7 +40,11 @@ export default function PunchDone() {
         <div className="flex gap-3.5"><Star /><Star /><Star /></div>
         <h1 className="m-0 text-[52px] md:text-[84px] font-extrabold leading-tight" style={{ textShadow: '0 6px 0 rgba(0,0,0,.35)' }}>วันนี้คุณทำได้ดีมาก!</h1>
         <div className="text-[22px] md:text-[30px] text-[#E5DFEA]">{copy.line}</div>
-        <div className="text-[18px] md:text-[20px] text-[#B9B3C2]">ผลการเล่นวันนี้ส่งให้นักกายภาพแล้ว</div>
+        {played && (
+          <div role="status" className="text-[18px] md:text-[20px] text-[#B9B3C2]">
+            {waiting ? 'บันทึกผลไว้ในเครื่องนี้แล้ว กำลังรอส่งให้นักกายภาพ' : 'ผลการเล่นวันนี้ส่งให้นักกายภาพแล้ว'}
+          </div>
+        )}
         <div className="flex flex-wrap justify-center gap-4 mt-3">
           <Link to={copy.again} className="min-h-[72px] px-10 flex items-center rounded-[18px] border-[3px] border-[#F3F1EC] text-[#F3F1EC] text-[24px] font-bold no-underline">เล่นอีกครั้ง</Link>
           <Link to="/games/punch" className="min-h-[72px] px-12 flex items-center rounded-[18px] bg-[#FF4B3E] text-white text-[24px] font-extrabold no-underline">กลับหน้าแรก</Link>

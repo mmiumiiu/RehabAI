@@ -688,6 +688,62 @@ export const gardenShare = {
   },
 }
 
+// ─── Boxing-game results shared with the therapist ──────────────────────────
+// Same pattern again, against the backend's /punch endpoint. Every punch of a
+// session is kept. A session that couldn't be sent stays marked `localOnly` and
+// is retried on the next pull, so a result isn't lost when the backend is down.
+const PUNCH_RESULTS_KEY = 'rehabai_punch_results'
+const PUNCH_RESULTS_MAX = 100
+
+export const punchResults = {
+  // Newest first: [{ id, ts, game: 'power'|'rhythm', seconds, cues, calibrated,
+  //   punches: [{ force, hand: 'L'|'R'|null, offBeat }], localOnly? }]
+  get(patientId) {
+    return readJson(`${PUNCH_RESULTS_KEY}::${patientId}`, [])
+  },
+  _save(patientId, list) {
+    writeIfChanged(`${PUNCH_RESULTS_KEY}::${patientId}`, list.slice(0, PUNCH_RESULTS_MAX), 'rehabai:punch-results')
+  },
+  // Patient side: keep a finished game, then try to send it.
+  add(patientId, session) {
+    const ts = Date.now()
+    const entry = { ...session, id: `${ts}-${Math.random().toString(36).slice(2, 8)}`, ts, localOnly: true }
+    this._save(patientId, [entry, ...this.get(patientId)])
+    this._send(patientId)
+    return entry
+  },
+  async _send(patientId) {
+    for (const s of this.get(patientId).filter((x) => x.localOnly)) {
+      const { localOnly, ...body } = s
+      try {
+        const res = await fetch(`${API_URL}/punch/${patientId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+        if (!res.ok) return
+      } catch { return /* offline — retried on the next pull */ }
+      this._save(patientId, this.get(patientId).map((x) => (x.id === s.id ? body : x)))
+    }
+  },
+  async pull(patientId) {
+    await this._send(patientId)
+    try {
+      const res = await fetch(`${API_URL}/punch/${patientId}`)
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data.sessions)) {
+          // Keep what this device has and the backend doesn't.
+          const known = new Set(data.sessions.map((s) => s.id))
+          const mine = this.get(patientId).filter((s) => !known.has(s.id))
+          this._save(patientId, [...mine, ...data.sessions].sort((a, b) => b.ts - a.ts))
+        }
+      }
+    } catch { /* offline — keep cached */ }
+    return this.get(patientId)
+  },
+}
+
 // ─── Display preferences (patient) ──────────────────────────────────────────
 // Text size for older users. Stored per account (separate from the session
 // object, which signIn overwrites) so the choice survives logging out and in.

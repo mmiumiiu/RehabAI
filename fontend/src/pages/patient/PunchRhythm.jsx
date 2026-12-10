@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { sessionHistory } from '../../lib/services.js'
+import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
+import { punchResults, sessionHistory } from '../../lib/services.js'
 import { fmtClock } from '../../lib/gameShared.js'
 import { onPadHit, onPadPunch, sendPad, usePunchPad } from '../../lib/punchPad.js'
 import beatmap from '../../lib/punch/beatmap-112-easy.json'
@@ -38,7 +39,8 @@ const RHYTHM_CSS = `@keyframes pp-tap{0%{transform:translateY(0) scale(1)}40%{tr
 
 export default function PunchRhythm() {
   const navigate = useNavigate()
-  const connected = usePunchPad().link === 'connected'
+  const { link, status } = usePunchPad()
+  const connected = link === 'connected'
   const audio = useRef(null)
   const [phase, setPhase] = useState('ready') // ready | play | paused
   const [now, setNow] = useState(0)
@@ -47,8 +49,9 @@ export default function PunchRhythm() {
   const [combo, setCombo] = useState(0)
   const [fb, setFb] = useState(null) // { id, kind }
   const [tap, setTap] = useState({ L: 0, R: 0 })
-  const forces = useRef([])
-  const hitCount = useRef(0)
+  const punches = useRef([]) // balls hit: { hand, offBeat, force } (force is null until the punch ends)
+  const calibrated = useRef(true)
+  if (status) calibrated.current = status.cal
   const finished = useRef(false)
   const nowRef = useRef(0)
   const padCue = useRef(-1) // index of the last ball the pad was lit for
@@ -59,13 +62,18 @@ export default function PunchRhythm() {
     if (finished.current) return
     finished.current = true
     audio.current?.pause()
-    const f = forces.current
-    const hits = hitCount.current
-    const avg = f.length ? Math.round(f.reduce((a, b) => a + b, 0) / f.length) : 0
+    const hits = punches.current.length
+    const measured = punches.current.filter((p) => p.force != null)
+    const avg = measured.length ? Math.round(measured.reduce((a, p) => a + p.force, 0) / measured.length) : 0
     if (hits) {
       sessionHistory.add({
         type: 'big', game: 'punch-rhythm', score: Math.round((hits / beatmap.cues.length) * 100), reps: hits,
         goal: beatmap.cues.length, duration: fmtClock(nowRef.current), points: hits * 100,
+      })
+    }
+    if (measured.length) {
+      punchResults.add(DEMO_PATIENT_ID, {
+        game: 'rhythm', seconds: nowRef.current, cues: beatmap.cues.length, calibrated: calibrated.current, punches: measured,
       })
     }
     navigate('/games/punch/done?game=rhythm', { replace: true, state: { punches: hits, avg } })
@@ -105,7 +113,7 @@ export default function PunchRhythm() {
 
   const hit = useCallback((i, dt) => {
     const { hand } = beatmap.cues[i]
-    hitCount.current += 1
+    punches.current.push({ hand, offBeat: dt > WINDOW, force: null })
     setJudged((j) => ({ ...j, [i]: 'hit' }))
     setCounts((c) => ({ ...c, [hand]: c[hand] + 1 }))
     setCombo((c) => c + 1)
@@ -147,7 +155,7 @@ export default function PunchRhythm() {
 
   // the force of that punch follows once it ends
   useEffect(() => onPadPunch((p) => {
-    if (p.t === padHitT.current) forces.current.push(Math.round(p.peakN))
+    if (p.t === padHitT.current) punches.current[punches.current.length - 1].force = Math.round(p.peakN)
   }), [])
 
   const visible = beatmap.cues
