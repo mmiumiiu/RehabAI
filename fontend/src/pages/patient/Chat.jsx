@@ -37,15 +37,15 @@ export default function Chat() {
   // Height = visible screen (corrected for the app zoom) minus the header, page
   // padding and — on mobile — the bottom nav, so the input is always on screen.
   return (
-    <div className="flex flex-col gap-6">
-      <header>
+    <div className="flex flex-col gap-4 md:h-[calc(100dvh/var(--app-zoom,1)-64px)] md:min-h-[460px]">
+      <header className="flex-shrink-0">
         <p className="text-b-label font-semibold text-ink-secondary m-0 mb-1">ปรึกษาเรื่องการฝึก</p>
         <h1 className="font-heading text-b-h1 font-bold m-0 leading-[1.25]">แชทกับนักกายภาพ</h1>
       </header>
 
       {/* Not-an-emergency notice */}
       <div
-        className="flex gap-4 items-start px-5 py-4 rounded-btn border-2"
+        className="flex gap-4 items-start px-5 py-3 rounded-btn border-2 flex-shrink-0"
         style={{ background: '#FFF1C7', borderColor: '#E6CF86', color: '#6B4A00' }}
       >
         <AlertTriangle size={24} className="flex-shrink-0" />
@@ -54,9 +54,9 @@ export default function Chat() {
         </p>
       </div>
 
-      <section className="bg-surface rounded-card border-[1.5px] border-line shadow-card overflow-hidden flex flex-col">
+      <section className="flex-1 min-h-0 bg-surface rounded-card border-[1.5px] border-line shadow-card overflow-hidden flex flex-col">
         {/* Therapist header */}
-        <div className="flex items-center gap-4 px-6 py-4 border-b-2" style={{ borderColor: '#E6F1F7' }}>
+        <div className="flex items-center gap-4 px-6 py-3 border-b-2 flex-shrink-0" style={{ borderColor: '#E6F1F7' }}>
           <span
             className="w-[51px] h-[51px] rounded-full flex items-center justify-center text-b-base font-bold flex-shrink-0"
             style={{ background: '#EEE8FA', color: '#4B2A86' }}
@@ -72,7 +72,7 @@ export default function Chat() {
         </div>
 
         {/* Messages */}
-        <div className="px-6 py-6 flex flex-col gap-4 bg-bg min-h-[300px] max-h-[46vh] overflow-auto thin-scroll">
+        <div className="flex-1 min-h-[260px] max-h-[50vh] md:max-h-none md:min-h-0 px-6 py-5 flex flex-col gap-4 bg-bg overflow-auto thin-scroll">
           {messages.length === 0 && (
             <p className="text-b-base text-ink-secondary text-center m-0 py-6">
               ยังไม่มีข้อความ — ทักทายนักกายภาพของคุณได้เลย
@@ -102,7 +102,7 @@ export default function Chat() {
         </div>
 
         {/* Composer */}
-        <div className="px-6 py-4 border-t-2 flex flex-col gap-4" style={{ borderColor: '#E6F1F7' }}>
+        <div className="px-6 py-3 border-t-2 flex flex-col gap-3 flex-shrink-0" style={{ borderColor: '#E6F1F7' }}>
           <div className="flex flex-wrap gap-3">
             {QUICK_REPLIES.map((q) => (
               <button
