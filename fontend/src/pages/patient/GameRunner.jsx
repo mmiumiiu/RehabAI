@@ -267,7 +267,7 @@ export default function GameRunner() {
   )
 }
 
-const COIN_SCALE = 2.8
+const COIN_SCALE = 4
 const OBSTACLE_SCALE = 1.55
 
 // ── rendering ────────────────────────────────────────────────────────────────
