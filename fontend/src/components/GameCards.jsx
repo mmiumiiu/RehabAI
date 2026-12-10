@@ -5,7 +5,7 @@ export const GAMES = [
   {
     id: 'runner',
     to: '/games/runner',
-    title: 'เกมวิ่งหลบสิ่งกีดขวาง',
+    title: 'วิ่งเก็บเหรียญ',
     tags: ['LSVT BIG'],
     desc: 'วิ่งหนีสิ่งกีดขวางและพร้อมเก็บเหรียญ',
     meta: '90 วินาที · ใช้กล้อง',
@@ -14,7 +14,7 @@ export const GAMES = [
   {
     id: 'punch',
     to: '/games/punch',
-    title: 'เกมต่อยมวย',
+    title: 'ต่อยมวย',
     tags: ['ใช้เป้า + นวม'],
     desc: 'ต่อยเป้าวัดระดับความแรง/ตามจังหวะเพลง',
     meta: '3 นาที · ใช้เป้าและนวมเซนเซอร์',

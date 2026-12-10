@@ -216,7 +216,7 @@ export default function GameRunner() {
       {phase === 'intro' && (
         <Overlay>
           <div className="text-[60px] leading-none mb-2">🏃‍♂️🚧</div>
-          <h1 className="font-heading text-[30px] font-bold text-ink-primary mb-1">เกมวิ่งหลบสิ่งกีดขวาง</h1>
+          <h1 className="font-heading text-[30px] font-bold text-ink-primary mb-1">วิ่งเก็บเหรียญ</h1>
           <p className="text-[15px] text-ink-secondary mb-5">LSVT BIG · ก้าวข้าง ถ่ายน้ำหนัก · เล่น {ROUND_SEC} วินาที</p>
           <ol className="text-left text-[16px] text-ink-primary space-y-2.5 mb-6 max-w-[460px] mx-auto">
             <li>1. ยืนตรงกลางหน้ากล้อง ให้เห็นตัวตั้งแต่หัวถึงสะโพก</li>
