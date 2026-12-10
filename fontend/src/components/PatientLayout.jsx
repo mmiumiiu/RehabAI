@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Home, Chart, MapPin, Users, Chat, User, Phone } from './icons.jsx'
+import { Home, Chart, MapPin, Users, Chat, User, Phone, Gamepad } from './icons.jsx'
 import { Logo } from './ui.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 // (App.jsx applies a body zoom of 1.4 to the patient portal).
 const NAV = [
   { to: '/home', label: 'หน้าแรก', icon: Home },
+  { to: '/games', label: 'เกมฝึก', icon: Gamepad, match: '/games' },
   { to: '/dashboard', label: 'สรุปผล', icon: Chart },
   { to: '/village', label: 'แผนที่หมู่บ้าน', icon: MapPin },
   { to: '/community', label: 'ชุมชน', icon: Users, match: '/community' },

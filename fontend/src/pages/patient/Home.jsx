@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Button, ProgressRing, StatCard } from '../../components/ui.jsx'
-import { Flame, Activity, Mic, Chat, ChevronRight } from '../../components/icons.jsx'
+import { Flame, Activity, Mic, Chat, ChevronRight, Gamepad } from '../../components/icons.jsx'
+import { GAMES, useBestScores } from '../../components/GameCards.jsx'
 import { BIG_EXERCISES } from '../../lib/mockData.js'
 import { useLoudSteps } from '../../lib/useLoudSteps.js'
 import { useExerciseProgress } from '../../lib/useExerciseProgress.js'
@@ -80,6 +81,9 @@ export default function Home() {
   const bigLeft = BIG_EXERCISES.filter((e) => !prog.big.includes(e.id)).length
   const loudLeft = loudSteps.filter((s) => !prog.loud.includes(s.id)).length
   const doneToday = prog.big.length + prog.loud.length
+
+  const { playedToday } = useBestScores()
+  const gamesDone = GAMES.filter((g) => playedToday.has(g.id)).length
 
   const rows = useSessionHistory()
   const streak = trainingStreak(rows)
@@ -192,6 +196,18 @@ export default function Home() {
           unit="ขั้นตอน"
           cta={loudLeft < loudSteps.length ? 'ฝึกต่อ' : 'เริ่มฝึก'}
           to="/training/loud"
+        />
+        <TrainingCard
+          icon={Gamepad}
+          tint="#FDEBDD"
+          accent="#C4501B"
+          title="เกมฝึก"
+          blurb="เกมวิ่งหลบสิ่งกีดขวาง และเกมต่อยมวยกับเป้าและนวม"
+          done={gamesDone}
+          total={GAMES.length}
+          unit="เกม"
+          cta="เล่นเกม"
+          to="/games"
         />
       </div>
     </div>

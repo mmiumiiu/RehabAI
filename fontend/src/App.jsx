@@ -28,6 +28,12 @@ import NotificationSettings from './pages/patient/NotificationSettings.jsx'
 import EmergencySettings from './pages/patient/EmergencySettings.jsx'
 import EmergencyAlert from './pages/patient/EmergencyAlert.jsx'
 import Chat from './pages/patient/Chat.jsx'
+import GamesHub from './pages/patient/GamesHub.jsx'
+import GameRunner from './pages/patient/GameRunner.jsx'
+import PunchHub from './pages/patient/PunchHub.jsx'
+import PunchPower from './pages/patient/PunchPower.jsx'
+import PunchRhythm from './pages/patient/PunchRhythm.jsx'
+import PunchDone from './pages/patient/PunchDone.jsx'
 
 // Therapist pages
 import TherapistLogin from './pages/therapist/TherapistLogin.jsx'
@@ -35,6 +41,7 @@ import TherapistRegister from './pages/therapist/TherapistRegister.jsx'
 import Patients from './pages/therapist/Patients.jsx'
 import PatientDetail from './pages/therapist/PatientDetail.jsx'
 import Messages from './pages/therapist/Messages.jsx'
+import PunchResults from './pages/therapist/PunchResults.jsx'
 
 // Jump back to the top whenever the route changes — otherwise a long page
 // (community feed, garden) keeps the previous scroll position on the next one.
@@ -76,7 +83,7 @@ export default function App() {
 
   // Overall zoom, bumped up ~half a step for readability.
   useEffect(() => {
-    document.body.style.zoom = pathname.startsWith('/therapist') ? '1.3' : '1.4'
+    document.body.style.zoom = pathname.startsWith('/games/') ? '1' : pathname.startsWith('/therapist') ? '1.3' : '1.4'
   }, [pathname])
 
   return (
@@ -99,6 +106,7 @@ export default function App() {
           }
         >
           <Route path="/home" element={<Home />} />
+          <Route path="/games" element={<GamesHub />} />
           <Route path="/training/big" element={<TrainingBig />} />
           <Route path="/training/loud" element={<TrainingLoud />} />
           <Route path="/dashboard" element={<Dashboard />} />
@@ -115,6 +123,11 @@ export default function App() {
         {/* Live sessions — full-screen, still auth-guarded */}
         <Route path="/training/big/session" element={<RequireAuth role="patient"><KeyedBigSession /></RequireAuth>} />
         <Route path="/training/loud/session" element={<RequireAuth role="patient"><KeyedLoudSession /></RequireAuth>} />
+        <Route path="/games/runner" element={<RequireAuth role="patient"><GameRunner /></RequireAuth>} />
+        <Route path="/games/punch" element={<RequireAuth role="patient"><PunchHub /></RequireAuth>} />
+        <Route path="/games/punch/power" element={<RequireAuth role="patient"><PunchPower /></RequireAuth>} />
+        <Route path="/games/punch/rhythm" element={<RequireAuth role="patient"><PunchRhythm /></RequireAuth>} />
+        <Route path="/games/punch/done" element={<RequireAuth role="patient"><PunchDone /></RequireAuth>} />
         <Route path="/emergency-alert" element={<RequireAuth role="patient"><EmergencyAlert /></RequireAuth>} />
 
         {/* Therapist portal */}
@@ -130,6 +143,7 @@ export default function App() {
           <Route path="/therapist/patients" element={<Patients />} />
           <Route path="/therapist/patients/:id" element={<PatientDetail />} />
           <Route path="/therapist/messages" element={<Messages />} />
+          <Route path="/therapist/punch" element={<PunchResults />} />
         </Route>
 
         {/* Root redirect */}

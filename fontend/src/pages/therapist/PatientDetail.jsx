@@ -4,7 +4,7 @@ import FrequencyChart from '../../components/FrequencyChart.jsx'
 import LoudTargetSettings from '../../components/LoudTargetSettings.jsx'
 import LoudPhraseSettings from '../../components/LoudPhraseSettings.jsx'
 import { Button, StatCard } from '../../components/ui.jsx'
-import { Chat, Mic, Activity, Flame, Clock, Award, AlertTriangle } from '../../components/icons.jsx'
+import { Chat, Mic, Activity, Flame, Clock, Award, AlertTriangle, Target } from '../../components/icons.jsx'
 import { BIG_EXERCISES, PATIENTS, HISTORY, PARKINSON_STAGES } from '../../lib/mockData.js'
 import { sessionService } from '../../lib/sessionService.js'
 
@@ -65,9 +65,14 @@ export default function PatientDetail() {
             {patient.name} · {stageShort}
           </h1>
         </div>
-        <Button variant="outline" to="/therapist/messages" className="min-h-[51px]">
-          <Chat size={22} /> แชทกับผู้ป่วย
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" to={`/therapist/punch?patient=${patient.id}`} className="min-h-[51px]">
+            <Target size={22} /> ผลเกมต่อยมวย
+          </Button>
+          <Button variant="outline" to="/therapist/messages" className="min-h-[51px]">
+            <Chat size={22} /> แชทกับผู้ป่วย
+          </Button>
+        </div>
       </header>
 
       {/* Live session banner — only while the patient is training */}
