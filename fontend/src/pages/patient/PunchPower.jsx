@@ -163,8 +163,8 @@ export default function PunchPower() {
       {/* bottom bar: stand-in controls until the gloves are connected */}
       <HudBox className="absolute left-1/2 -translate-x-1/2 bottom-5 z-20 flex flex-wrap items-center justify-center gap-3 px-4 py-2.5">
         <span className="text-[15px] text-[#B9B3C2]">{phase === 'show' ? 'รอสักครู่ แล้วต่อยครั้งต่อไป' : 'กด F / J หรือปุ่มด้านขวาแทนการต่อย'}</span>
-        <button type="button" disabled={phase === 'show'} onClick={() => punch('L')} className="min-h-[48px] px-5 rounded-[12px] bg-[#FFB020] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">ต่อยซ้าย</button>
-        <button type="button" disabled={phase === 'show'} onClick={() => punch('R')} className="min-h-[48px] px-5 rounded-[12px] bg-[#FF4B3E] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">ต่อยขวา</button>
+        <button type="button" disabled={phase === 'show'} onClick={() => punch('L')} className="min-h-[48px] px-5 rounded-[12px] bg-[#56B4E9] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">← ต่อยซ้าย</button>
+        <button type="button" disabled={phase === 'show'} onClick={() => punch('R')} className="min-h-[48px] px-5 rounded-[12px] bg-[#E69F00] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">ต่อยขวา →</button>
         <button type="button" onClick={finish} className="min-h-[48px] px-5 rounded-[12px] border-2 border-[#F3F1EC] text-[16px] font-bold">จบเกม</button>
       </HudBox>
 

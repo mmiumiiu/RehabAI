@@ -13,8 +13,9 @@ const C = {
   muted: 'rgba(14,31,42,.64)',
   faint: 'rgba(14,31,42,.46)',
   grid: 'rgba(14,31,42,.08)',
-  left: '#f47230',
-  right: '#257de0',
+  left: '#2E9BE0', // ซ้าย = ฟ้า (same pair as the pads)
+  right: '#E08A00', // ขวา = ส้ม
+  trend: '#257de0',
   avg: '#0f9e82',
   off: '#9aa6b2',
 }
@@ -52,8 +53,8 @@ function PunchLines({ data }) {
     <svg viewBox={`0 0 ${W} ${H + 22}`} width="100%" style={{ display: 'block', overflow: 'visible' }} role="img" aria-label={`กราฟเส้นแรงของแต่ละหมัด ${n} หมัด แยกมือซ้ายและขวา ค่าเฉลี่ย ${data.avg} นิวตัน`}>
       <defs>
         <linearGradient id="punchFillR" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={C.right} stopOpacity=".18" />
-          <stop offset="1" stopColor={C.right} stopOpacity="0" />
+          <stop offset="0" stopColor={C.trend} stopOpacity=".18" />
+          <stop offset="1" stopColor={C.trend} stopOpacity="0" />
         </linearGradient>
       </defs>
       {[0, 0.5, 1].map((t) => (
@@ -99,24 +100,24 @@ function SessionTrend({ history }) {
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }} role="img" aria-label="กราฟเส้นแรงเฉลี่ยของแต่ละครั้งที่เล่น 10 ครั้งล่าสุด">
         <defs>
           <linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor={C.right} stopOpacity=".26" />
-            <stop offset="1" stopColor={C.right} stopOpacity="0" />
+            <stop offset="0" stopColor={C.trend} stopOpacity=".26" />
+            <stop offset="1" stopColor={C.trend} stopOpacity="0" />
           </linearGradient>
         </defs>
         <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke={C.grid} />
         <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} stroke="rgba(14,31,42,.14)" />
         <polygon points={area} fill="url(#trendFill)" />
-        <polyline points={line} fill="none" stroke={C.right} strokeWidth="8" strokeOpacity=".22" strokeLinejoin="round" />
-        <polyline points={line} fill="none" stroke={C.right} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={i === pts.length - 1 ? 5.5 : 3.5} fill={C.right} stroke="#fff" strokeWidth="2" />)}
-        <circle cx={last[0]} cy={last[1]} r="12" fill="none" stroke={C.right} strokeOpacity=".35" strokeWidth="2" />
+        <polyline points={line} fill="none" stroke={C.trend} strokeWidth="8" strokeOpacity=".22" strokeLinejoin="round" />
+        <polyline points={line} fill="none" stroke={C.trend} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={i === pts.length - 1 ? 5.5 : 3.5} fill={C.trend} stroke="#fff" strokeWidth="2" />)}
+        <circle cx={last[0]} cy={last[1]} r="12" fill="none" stroke={C.trend} strokeOpacity=".35" strokeWidth="2" />
       </svg>
       <div className="flex justify-between mt-2">
         {history.map((h, i) => {
           const today = i === history.length - 1
           return (
             <div key={h.date} className="flex flex-col items-center" style={{ width: `${100 / history.length}%` }}>
-              <span className="text-[13px] font-bold px-2 py-0.5 rounded-pill" style={{ ...NUM, color: today ? '#fff' : C.ink, background: today ? C.right : 'transparent' }}>{h.avg}</span>
+              <span className="text-[13px] font-bold px-2 py-0.5 rounded-pill" style={{ ...NUM, color: today ? '#fff' : C.ink, background: today ? C.trend : 'transparent' }}>{h.avg}</span>
               <span className="text-[11px]" style={{ color: C.faint }}>{h.date}</span>
             </div>
           )
@@ -221,7 +222,7 @@ export default function PunchResults() {
             <div className="flex flex-wrap items-start gap-3 mb-3">
               <div className="flex-1 min-w-[220px]">
                 <div className="text-[17px] font-bold">แรงของแต่ละหมัดในเกมนี้</div>
-                <div className="text-[13px]" style={{ color: C.muted }}>ทั้งหมด {data.punches.length} หมัด · เส้นส้มคือมือซ้าย เส้นน้ำเงินคือมือขวา</div>
+                <div className="text-[13px]" style={{ color: C.muted }}>ทั้งหมด {data.punches.length} หมัด · เส้นฟ้าคือมือซ้าย เส้นส้มคือมือขวา</div>
               </div>
               <div className="flex flex-wrap gap-4 text-[13px] pt-1" style={{ color: C.muted }}>
                 <Legend color={C.left} label="ซ้าย" line="solid" />
@@ -241,7 +242,7 @@ export default function PunchResults() {
                   <div className="text-[17px] font-bold">แรงเฉลี่ยของแต่ละครั้งที่เล่น</div>
                   <div className="text-[13px]" style={{ color: C.muted }}>10 ครั้งล่าสุด</div>
                 </div>
-                <span className="text-[13px] pt-1" style={{ color: C.muted }}><Legend color={C.right} label="ค่าเฉลี่ยต่อเกม" line="solid" /></span>
+                <span className="text-[13px] pt-1" style={{ color: C.muted }}><Legend color={C.trend} label="ค่าเฉลี่ยต่อเกม" line="solid" /></span>
               </div>
               <SessionTrend history={data.history} />
             </div>

@@ -19,8 +19,8 @@ const WINDOW = 0.45 // seconds either side of the beat that still counts
 const TEAM_GOAL = 5000
 const TEAM_BASE = 3420
 const PAD = {
-  L: { left: 'calc(50% - 31vh)', color: HAND_COLOR.L, fg: '#FFB020' },
-  R: { left: 'calc(50% + 13vh)', color: HAND_COLOR.R, fg: '#FF6A5C' },
+  L: { left: 'calc(50% - 31vh)', color: HAND_COLOR.L, fg: '#56B4E9' },
+  R: { left: 'calc(50% + 13vh)', color: HAND_COLOR.R, fg: '#E69F00' },
 }
 const PAD_SIZE = 18 // vh
 const NOTE_SIZE = 11 // vh
@@ -190,7 +190,7 @@ export default function PunchRhythm() {
           <HudBox className="flex items-center gap-4 px-6 py-3">
             <div className="text-center"><div className="text-[14px] text-[#B9B3C2]">หมัดวันนี้</div><div className="text-[38px] font-bold leading-none" style={PUNCH_NUM}>{hits}</div></div>
             <div className="w-px h-12 bg-[#3A3442]" />
-            <div className="text-center"><div className="text-[14px] text-[#B9B3C2]">ซ้าย : ขวา</div><div className="text-[30px] font-bold" style={PUNCH_NUM}><span className="text-[#FFB020]">{counts.L}</span> : <span className="text-[#FF6A5C]">{counts.R}</span></div></div>
+            <div className="text-center"><div className="text-[14px] text-[#B9B3C2]">ซ้าย : ขวา</div><div className="text-[30px] font-bold" style={PUNCH_NUM}><span className="text-[#56B4E9]">{counts.L}</span> : <span className="text-[#E69F00]">{counts.R}</span></div></div>
           </HudBox>
         </div>
         <HudBox className="w-[340px] max-w-[34vw] px-5 py-3.5 flex flex-col gap-2">
@@ -203,8 +203,8 @@ export default function PunchRhythm() {
 
       {/* bottom bar */}
       <HudBox className="absolute left-1/2 -translate-x-1/2 bottom-5 z-20 flex items-center justify-center gap-3 px-4 py-2.5 whitespace-nowrap">
-                <button type="button" onClick={() => punch('L')} className="min-h-[52px] px-5 rounded-[12px] bg-[#FFB020] text-[#0D0E11] text-[17px] font-bold">ต่อยซ้าย (F)</button>
-        <button type="button" onClick={() => punch('R')} className="min-h-[52px] px-5 rounded-[12px] bg-[#FF4B3E] text-[#0D0E11] text-[17px] font-bold">ต่อยขวา (J)</button>
+                <button type="button" onClick={() => punch('L')} className="min-h-[52px] px-5 rounded-[12px] bg-[#56B4E9] text-[#0D0E11] text-[17px] font-bold">← ต่อยซ้าย (F)</button>
+        <button type="button" onClick={() => punch('R')} className="min-h-[52px] px-5 rounded-[12px] bg-[#E69F00] text-[#0D0E11] text-[17px] font-bold">ต่อยขวา (J) →</button>
         <button type="button" onClick={togglePause} className="min-h-[52px] px-5 rounded-[12px] border-2 border-[#F3F1EC] text-[17px] font-bold">{phase === 'paused' ? 'เล่นต่อ' : 'พักก่อน'}</button>
         <button type="button" onClick={finish} className="min-h-[52px] px-5 rounded-[12px] bg-[#F3F1EC] text-[#0D0E11] text-[17px] font-bold">จบเพลง</button>
       </HudBox>
@@ -214,9 +214,9 @@ export default function PunchRhythm() {
           <div className="rounded-[28px] p-8 md:p-10 max-w-[600px] w-full text-center" style={{ background: '#17191E', border: '1px solid #3A3442' }}>
             <div className="text-[36px] font-extrabold mb-2">ชกตามจังหวะ</div>
             <div className="text-[20px] text-[#C9CDD3] mb-6 leading-relaxed">
-              ลูกบอลจะลอยมาตามจังหวะเพลง<br />ลูกบอลเข้าวง<b className="text-[#FFB020]">ซ้าย</b>ต่อยมือซ้าย เข้าวง<b className="text-[#FF6A5C]">ขวา</b>ต่อยมือขวา<br />ไม่ทันก็ไม่เป็นไร เพลงเล่นต่อ
+              ลูกบอลจะลอยมาตามจังหวะเพลง<br />ลูกบอลเข้าวง<b className="text-[#56B4E9]">ซ้าย (ฟ้า)</b>ต่อยมือซ้าย เข้าวง<b className="text-[#E69F00]">ขวา (ส้ม)</b>ต่อยมือขวา<br />ไม่ทันก็ไม่เป็นไร เพลงเล่นต่อ
             </div>
-            <button type="button" onClick={start} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFB020] text-[#0D0E11] text-[26px] font-extrabold">เริ่มเพลง</button>
+            <button type="button" onClick={start} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFD23F] text-[#0D0E11] text-[26px] font-extrabold">เริ่มเพลง</button>
             <div className="mt-5"><button type="button" onClick={() => navigate('/games/punch')} className="text-[16px] text-[#C9CDD3] underline">กลับ</button></div>
           </div>
         </div>
@@ -226,7 +226,7 @@ export default function PunchRhythm() {
           <div className="rounded-[28px] p-8 max-w-[480px] w-full text-center" style={{ background: '#17191E', border: '1px solid #3A3442' }}>
             <div className="text-[34px] font-extrabold mb-2">พักก่อนนะคะ</div>
             <div className="text-[19px] text-[#C9CDD3] mb-6">ดื่มน้ำ หายใจลึก ๆ พร้อมแล้วกดเล่นต่อ</div>
-            <button type="button" onClick={togglePause} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFB020] text-[#0D0E11] text-[24px] font-extrabold">เล่นต่อ</button>
+            <button type="button" onClick={togglePause} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFD23F] text-[#0D0E11] text-[24px] font-extrabold">เล่นต่อ</button>
           </div>
         </div>
       )}

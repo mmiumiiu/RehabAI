@@ -40,12 +40,12 @@ export function ArenaBackdrop({ lanes = false }) {
         <line x1="380" y1="330" x2="0" y2="540" /><line x1="380" y1="370" x2="0" y2="610" /><line x1="380" y1="410" x2="0" y2="680" />
         <line x1="1060" y1="330" x2="1440" y2="540" /><line x1="1060" y1="370" x2="1440" y2="610" /><line x1="1060" y1="410" x2="1440" y2="680" />
       </g>
-      <rect x="370" y="300" width="20" height="170" rx="6" fill="#B8352B" />
-      <rect x="1050" y="300" width="20" height="170" rx="6" fill="#3D6FD1" />
+      <rect x="370" y="300" width="20" height="170" rx="6" fill="#2F86C2" />
+      <rect x="1050" y="300" width="20" height="170" rx="6" fill="#C98400" />
       {lanes && (
         <>
-          <polygon points="660,300 700,300 600,640 440,640" fill="#FFB020" opacity="0.10" />
-          <polygon points="740,300 780,300 1000,640 840,640" fill="#FF4B3E" opacity="0.12" />
+          <polygon points="660,300 700,300 600,640 440,640" fill="#56B4E9" opacity="0.12" />
+          <polygon points="740,300 780,300 1000,640 840,640" fill="#E69F00" opacity="0.12" />
         </>
       )}
     </svg>
@@ -53,7 +53,8 @@ export function ArenaBackdrop({ lanes = false }) {
 }
 
 // One boxing glove seen from behind (player's view). `side` mirrors the thumb.
-export function Glove({ side = 'L', color = '#D8352A' }) {
+export function Glove({ side = 'L', color }) {
+  color = color || (side === 'L' ? '#3E9FDB' : '#E08E00')
   const thumbX = side === 'L' ? 60 : 280
   const shineX = side === 'L' ? 135 : 205
   return (
@@ -76,7 +77,8 @@ export function HudBox({ className = '', style, children }) {
 }
 
 export const HAND_LABEL = { L: 'ซ้าย', R: 'ขวา' }
-export const HAND_COLOR = { L: '#FFB020', R: '#FF4B3E' }
+// Colour-blind-safe pair (Okabe–Ito): left = sky blue, right = orange — same as the pad LEDs.
+export const HAND_COLOR = { L: '#56B4E9', R: '#E69F00' }
 
 // Simulated punch force until the pad streams real readings.
 export function simulatedForce(min = 380, max = 980) {
