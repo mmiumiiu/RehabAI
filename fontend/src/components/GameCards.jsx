@@ -5,7 +5,6 @@ export const GAMES = [
   {
     id: 'runner',
     to: '/games/runner',
-    emoji: '🏃',
     title: 'เกมวิ่งหลบสิ่งกีดขวาง',
     tags: ['LSVT BIG'],
     desc: 'วิ่งหนีสิ่งกีดขวางและพร้อมเก็บเหรียญ',
@@ -15,7 +14,6 @@ export const GAMES = [
   {
     id: 'punch',
     to: '/games/punch',
-    emoji: '🥊🎯',
     title: 'เกมต่อยมวย',
     tags: ['ใช้เป้า + นวม'],
     desc: 'ต่อยเป้าวัดระดับความแรง/ตามจังหวะเพลง',
@@ -42,13 +40,12 @@ export default function GameCards() {
     <div className={`grid gap-[18px] ${GAMES.length > 1 ? 'md:grid-cols-2' : 'max-w-[460px]'}`}>
       {GAMES.map((g) => (
         <div key={g.id} className="rounded-card p-6 flex flex-col" style={{ background: g.bg }}>
-          <div className="flex items-start justify-between mb-3">
-            <div className="text-[46px] leading-none">{g.emoji}</div>
+          <div className="flex items-start justify-between gap-3 mb-1.5">
+            <h3 className="font-heading text-[22px] font-semibold" style={{ color: g.dark }}>{g.title}</h3>
             {playedToday.has(g.id) && (
-              <span className="text-[12px] font-bold px-3 py-1.5 rounded-pill bg-white" style={{ color: g.dark }}>✓ เล่นแล้ววันนี้</span>
+              <span className="shrink-0 text-[12px] font-bold px-3 py-1.5 rounded-pill bg-white" style={{ color: g.dark }}>✓ เล่นแล้ววันนี้</span>
             )}
           </div>
-          <h3 className="font-heading text-[22px] font-semibold mb-1.5" style={{ color: g.dark }}>{g.title}</h3>
           <div className="flex gap-1.5 mb-2.5">
             {g.tags.map((t) => (
               <span key={t} className="text-[11.5px] font-bold px-2.5 py-1 rounded-md bg-white" style={{ color: g.accent }}>{t}</span>
