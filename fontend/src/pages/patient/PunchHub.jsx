@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import PadLink from '../../components/PadLink.jsx'
 import { FontLink, PUNCH_FONT } from '../../components/PunchScene.jsx'
 
 // Entry screen for the boxing games: pick "measure punch power" or "play a game".
@@ -36,7 +37,7 @@ export default function PunchHub() {
         <button type="button" onClick={() => navigate('/games')} className="min-h-[48px] px-5 rounded-[14px] border border-[#3A3F48] text-[18px]">‹ กลับ</button>
         <div className="text-[28px] font-extrabold tracking-wide">PUNCH<span style={{ color: '#FF4B3E' }}>POWER</span></div>
         <div className="flex-1" />
-        <div className="flex items-center gap-2.5 text-[18px] text-[#C9CDD3]"><span className="w-3.5 h-3.5 rounded-full bg-[#3DDC84]" />นวมและเป้าพร้อมแล้ว</div>
+        <PadLink />
         {name && <div className="px-5 py-2.5 rounded-[14px] border border-[#3A3F48] text-[18px]">สวัสดีค่ะ คุณ{name}</div>}
       </div>
 

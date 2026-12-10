@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { sessionHistory } from '../../lib/services.js'
 import { fmtClock } from '../../lib/gameShared.js'
+import { onPadPunch, sendPad, usePunchPad } from '../../lib/punchPad.js'
 import beatmap from '../../lib/punch/beatmap-112-easy.json'
+import PadLink from '../../components/PadLink.jsx'
 import {
   ArenaBackdrop, FontLink, Glove, HudBox, PUNCH_CSS, PUNCH_FONT, PUNCH_NUM,
   HAND_COLOR, HAND_LABEL, handFromKey, simulatedForce,
@@ -12,15 +14,21 @@ import {
 // original 112 BPM track; punch with the matching hand when a ball reaches its
 // pad. Hands come in random order (see beatmap). No fail state: a late or early
 // punch still counts, a missed ball just passes.
+//
+// With the ESP32 pad connected, each ball also lights the pad (CUE:L / CUE:R).
+// The pad has one force sensor, so it can't see which hand was used: a punch is
+// credited to the hand the light asked for.
 
 const SONG = { src: '/audio/punch-rhythm-112.mp3', title: 'PunchPower Aerobic', bpm: beatmap.bpm }
 const LEAD = 2.0 // seconds a ball takes to fly in
 const WINDOW = 0.45 // seconds either side of the beat that still counts
+const PAD_REPORT_DELAY = 0.7 // seconds; the pad reports a punch only after it ends
+const PAD_REBOUND_MS = 500 // the pad swinging back can register as a second punch
 const TEAM_GOAL = 5000
 const TEAM_BASE = 3420
 const PAD = {
   L: { left: 'calc(50% - 31vh)', color: HAND_COLOR.L, fg: '#FFB020' },
-  R: { left: 'calc(50% + 13vh)', color: HAND_COLOR.R, fg: '#FF6A5C' },
+  R: { left: 'calc(50% + 13vh)', color: HAND_COLOR.R, fg: '#7DBBFF' },
 }
 const PAD_SIZE = 18 // vh
 const NOTE_SIZE = 11 // vh
@@ -30,6 +38,7 @@ const RHYTHM_CSS = `@keyframes pp-tap{0%{transform:translateY(0) scale(1)}40%{tr
 
 export default function PunchRhythm() {
   const navigate = useNavigate()
+  const connected = usePunchPad().link === 'connected'
   const audio = useRef(null)
   const [phase, setPhase] = useState('ready') // ready | play | paused
   const [now, setNow] = useState(0)
@@ -41,6 +50,8 @@ export default function PunchRhythm() {
   const forces = useRef([])
   const finished = useRef(false)
   const nowRef = useRef(0)
+  const padCue = useRef(null) // last cue sent to the pad: { i, at } (at = song time)
+  const padLastT = useRef(-Infinity) // pad clock (ms) of the last punch it reported
 
   const finish = useCallback(() => {
     if (finished.current) return
@@ -75,9 +86,10 @@ export default function PunchRhythm() {
   // balls that flew past without a punch: just let them go
   useEffect(() => {
     const missed = {}
-    beatmap.cues.forEach((c, i) => { if (!judged[i] && now > c.t + WINDOW) missed[i] = 'miss' })
+    const limit = connected ? WINDOW + PAD_REPORT_DELAY : WINDOW
+    beatmap.cues.forEach((c, i) => { if (!judged[i] && now > c.t + limit) missed[i] = 'miss' })
     if (Object.keys(missed).length) { setJudged((j) => ({ ...j, ...missed })); setCombo(0) }
-  }, [now, judged])
+  }, [now, judged, connected])
 
   const start = () => {
     const a = audio.current
@@ -90,6 +102,16 @@ export default function PunchRhythm() {
     if (phase === 'play') { a.pause(); setPhase('paused') } else { a.play(); setPhase('play') }
   }
 
+  const hit = useCallback((i, dt, force) => {
+    const { hand } = beatmap.cues[i]
+    setJudged((j) => ({ ...j, [i]: 'hit' }))
+    setCounts((c) => ({ ...c, [hand]: c[hand] + 1 }))
+    setCombo((c) => c + 1)
+    forces.current.push(force)
+    setFb({ id: Date.now(), kind: dt < 0.15 ? 'great' : dt < 0.3 ? 'good' : 'ok' })
+  }, [])
+
+  // on-screen buttons / keyboard, used when the pad isn't connected
   const punch = useCallback((hand) => {
     if (phase !== 'play') return
     setTap((t) => ({ ...t, [hand]: t[hand] + 1 }))
@@ -101,18 +123,46 @@ export default function PunchRhythm() {
       if (dt <= WINDOW && dt < bestDt) { best = i; bestDt = dt }
     })
     if (best < 0) { setFb({ id: Date.now(), kind: 'early' }); return }
-    setJudged((j) => ({ ...j, [best]: 'hit' }))
-    setCounts((c) => ({ ...c, [hand]: c[hand] + 1 }))
-    setCombo((c) => c + 1)
-    forces.current.push(simulatedForce(150, 400))
-    setFb({ id: Date.now(), kind: bestDt < 0.15 ? 'great' : bestDt < 0.3 ? 'good' : 'ok' })
-  }, [phase, judged])
+    hit(best, bestDt, simulatedForce(150, 400))
+  }, [phase, judged, hit])
+
+  // the pad only measures between START and STOP
+  useEffect(() => {
+    if (!connected || phase !== 'play') return
+    padCue.current = null
+    sendPad('START')
+    return () => { sendPad('STOP') }
+  }, [connected, phase])
+
+  // light the pad for the ball that is about to land; the firmware keeps the
+  // light on for 900 ms, which matches WINDOW either side of the beat
+  useEffect(() => {
+    if (!connected || phase !== 'play') return
+    const i = beatmap.cues.findIndex((c, k) => !judged[k] && Math.abs(c.t - now) <= WINDOW)
+    if (i < 0 || padCue.current?.i === i) return
+    padCue.current = { i, at: now }
+    sendPad(`CUE:${beatmap.cues[i].hand}`)
+  }, [connected, phase, now, judged])
+
+  useEffect(() => onPadPunch((p) => {
+    if (phase !== 'play') return
+    const rebound = Math.abs(p.t - padLastT.current) < PAD_REBOUND_MS
+    padLastT.current = p.t
+    if (rebound) return
+    const cue = padCue.current
+    if (p.hand === '-' || !cue || judged[cue.i]) { setFb({ id: Date.now(), kind: 'early' }); return }
+    const { t, hand } = beatmap.cues[cue.i]
+    setTap((n) => ({ ...n, [hand]: n[hand] + 1 }))
+    // reactMs counts from the cue, so the delay in reporting doesn't affect timing
+    hit(cue.i, Math.abs(cue.at + p.reactMs / 1000 - t), Math.round(p.peakN))
+  }), [phase, judged, hit])
 
   useEffect(() => {
+    if (connected) return // never mix simulated punches with measured ones
     const onKey = (e) => { const h = handFromKey(e); if (h) { e.preventDefault(); punch(h) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [punch])
+  }, [connected, punch])
 
   const visible = beatmap.cues
     .map((c, i) => ({ ...c, i }))
@@ -190,7 +240,7 @@ export default function PunchRhythm() {
           <HudBox className="flex items-center gap-4 px-6 py-3">
             <div className="text-center"><div className="text-[14px] text-[#B9B3C2]">หมัดวันนี้</div><div className="text-[38px] font-bold leading-none" style={PUNCH_NUM}>{hits}</div></div>
             <div className="w-px h-12 bg-[#3A3442]" />
-            <div className="text-center"><div className="text-[14px] text-[#B9B3C2]">ซ้าย : ขวา</div><div className="text-[30px] font-bold" style={PUNCH_NUM}><span className="text-[#FFB020]">{counts.L}</span> : <span className="text-[#FF6A5C]">{counts.R}</span></div></div>
+            <div className="text-center"><div className="text-[14px] text-[#B9B3C2]">ซ้าย : ขวา</div><div className="text-[30px] font-bold" style={PUNCH_NUM}><span className="text-[#FFB020]">{counts.L}</span> : <span className="text-[#7DBBFF]">{counts.R}</span></div></div>
           </HudBox>
         </div>
         <HudBox className="w-[340px] max-w-[34vw] px-5 py-3.5 flex flex-col gap-2">
@@ -203,8 +253,11 @@ export default function PunchRhythm() {
 
       {/* bottom bar */}
       <HudBox className="absolute left-1/2 -translate-x-1/2 bottom-5 z-20 flex items-center justify-center gap-3 px-4 py-2.5 whitespace-nowrap">
-                <button type="button" onClick={() => punch('L')} className="min-h-[52px] px-5 rounded-[12px] bg-[#FFB020] text-[#0D0E11] text-[17px] font-bold">ต่อยซ้าย (F)</button>
-        <button type="button" onClick={() => punch('R')} className="min-h-[52px] px-5 rounded-[12px] bg-[#FF4B3E] text-[#0D0E11] text-[17px] font-bold">ต่อยขวา (J)</button>
+        {!connected && (<>
+        <button type="button" onClick={() => punch('L')} className="min-h-[52px] px-5 rounded-[12px] bg-[#FFB020] text-[#0D0E11] text-[17px] font-bold">ต่อยซ้าย (F)</button>
+        <button type="button" onClick={() => punch('R')} className="min-h-[52px] px-5 rounded-[12px] bg-[#4DA3FF] text-[#0D0E11] text-[17px] font-bold">ต่อยขวา (J)</button>
+        </>)}
+        <PadLink measuring={phase === 'play'} />
         <button type="button" onClick={togglePause} className="min-h-[52px] px-5 rounded-[12px] border-2 border-[#F3F1EC] text-[17px] font-bold">{phase === 'paused' ? 'เล่นต่อ' : 'พักก่อน'}</button>
         <button type="button" onClick={finish} className="min-h-[52px] px-5 rounded-[12px] bg-[#F3F1EC] text-[#0D0E11] text-[17px] font-bold">จบเพลง</button>
       </HudBox>
@@ -214,9 +267,10 @@ export default function PunchRhythm() {
           <div className="rounded-[28px] p-8 md:p-10 max-w-[600px] w-full text-center" style={{ background: '#17191E', border: '1px solid #3A3442' }}>
             <div className="text-[36px] font-extrabold mb-2">ชกตามจังหวะ</div>
             <div className="text-[20px] text-[#C9CDD3] mb-6 leading-relaxed">
-              ลูกบอลจะลอยมาตามจังหวะเพลง<br />ลูกบอลเข้าวง<b className="text-[#FFB020]">ซ้าย</b>ต่อยมือซ้าย เข้าวง<b className="text-[#FF6A5C]">ขวา</b>ต่อยมือขวา<br />ไม่ทันก็ไม่เป็นไร เพลงเล่นต่อ
+              ลูกบอลจะลอยมาตามจังหวะเพลง<br />ลูกบอลเข้าวง<b className="text-[#FFB020]">ซ้าย</b>ต่อยมือซ้าย เข้าวง<b className="text-[#7DBBFF]">ขวา</b>ต่อยมือขวา<br />ไม่ทันก็ไม่เป็นไร เพลงเล่นต่อ
             </div>
             <button type="button" onClick={start} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFB020] text-[#0D0E11] text-[26px] font-extrabold">เริ่มเพลง</button>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3"><PadLink /></div>
             <div className="mt-5"><button type="button" onClick={() => navigate('/games/punch')} className="text-[16px] text-[#C9CDD3] underline">กลับ</button></div>
           </div>
         </div>

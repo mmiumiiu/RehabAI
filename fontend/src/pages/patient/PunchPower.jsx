@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import PadLink from '../../components/PadLink.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { sessionHistory } from '../../lib/services.js'
 import { fmtClock } from '../../lib/gameShared.js'
+import { onPadPunch, sendPad, usePunchPad } from '../../lib/punchPad.js'
 import {
   ArenaBackdrop, FontLink, Glove, HudBox, PUNCH_CSS, PUNCH_FONT, PUNCH_NUM,
   HAND_LABEL, handFromKey, simulatedForce,
 } from '../../components/PunchScene.jsx'
 
 // "วัดระดับความแรง" — punch the pad once, the game reads the force and shows the
-// number (N). The whole pad is the target (no zones). Until the pad/gloves are
-// connected, punches come from the on-screen buttons or the keyboard
-// (F = left, J = right) with a simulated force.
+// number (N). The whole pad is the target (no zones). When the ESP32 pad is
+// connected over Bluetooth, only its measured force counts. Without it, punches
+// come from the on-screen buttons or the keyboard (F = left, J = right) with a
+// simulated force.
 
 const TOTAL = 10       // punches per session
 const SHOW_MS = 2600   // how long each result stays before the next punch
@@ -42,8 +45,9 @@ function TargetPad({ wobbleKey, glow }) {
 export default function PunchPower() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const connected = usePunchPad().link === 'connected'
   const [phase, setPhase] = useState('ready') // ready | wait | show
-  const [last, setLast] = useState(null) // { id, hand, force }
+  const [last, setLast] = useState(null) // { id, hand, force }; hand is null when the pad can't tell
   const [count, setCount] = useState(0)
   const punches = useRef([])
   const startedAt = useRef(0)
@@ -75,10 +79,9 @@ export default function PunchPower() {
     return () => clearTimeout(id)
   }, [phase, finish])
 
-  const punch = useCallback((hand) => {
+  const punch = useCallback((hand, force) => {
     if (phase === 'show') return // still showing the last result
     if (phase === 'ready') startedAt.current = Date.now()
-    const force = simulatedForce(150, 900)
     const p = { id: Date.now() + Math.random(), hand, force }
     punches.current.push(p)
     setLast(p)
@@ -86,11 +89,23 @@ export default function PunchPower() {
     setPhase('show')
   }, [phase])
 
+  const simulate = useCallback((hand) => punch(hand, simulatedForce(150, 900)), [punch])
+
+  // the pad only measures between START and STOP
   useEffect(() => {
-    const onKey = (e) => { const h = handFromKey(e); if (h) { e.preventDefault(); punch(h) } }
+    if (!connected) return
+    sendPad('START')
+    return () => { sendPad('STOP') }
+  }, [connected])
+
+  useEffect(() => onPadPunch((p) => punch(p.hand === 'L' || p.hand === 'R' ? p.hand : null, Math.round(p.peakN))), [punch])
+
+  useEffect(() => {
+    if (connected) return // never mix simulated punches with measured ones
+    const onKey = (e) => { const h = handFromKey(e); if (h) { e.preventDefault(); simulate(h) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [punch])
+  }, [connected, simulate])
 
   const gloveAnim = (hand) => (last?.hand === hand && phase === 'show' ? `${hand === 'R' ? 'pp-jabR' : 'pp-jabL'} .45s cubic-bezier(.2,.8,.3,1)` : 'pp-idle 1.6s ease-in-out infinite')
   const list = punches.current
@@ -112,7 +127,7 @@ export default function PunchPower() {
             <span className="text-[16vh] font-extrabold leading-none" style={{ ...PUNCH_NUM, color: '#FFD23F', textShadow: '0 6px 0 rgba(0,0,0,.45)' }}>{last.force}</span>
             <span className="text-[6vh] font-extrabold text-[#F3F1EC]" style={PUNCH_NUM}>N</span>
           </div>
-          <div className="mt-2 text-[3.4vh] text-[#C9CDD3]">{HAND_LABEL[last.hand]}</div>
+          {last.hand && <div className="mt-2 text-[3.4vh] text-[#C9CDD3]">{HAND_LABEL[last.hand]}</div>}
         </div>
       )}
 
@@ -160,11 +175,16 @@ export default function PunchPower() {
         </div>
       </div>
 
-      {/* bottom bar: stand-in controls until the gloves are connected */}
+      {/* bottom bar: pad controls when connected, stand-in controls otherwise */}
       <HudBox className="absolute left-1/2 -translate-x-1/2 bottom-5 z-20 flex flex-wrap items-center justify-center gap-3 px-4 py-2.5">
-        <span className="text-[15px] text-[#B9B3C2]">{phase === 'show' ? 'รอสักครู่ แล้วต่อยครั้งต่อไป' : 'กด F / J หรือปุ่มด้านขวาแทนการต่อย'}</span>
-        <button type="button" disabled={phase === 'show'} onClick={() => punch('L')} className="min-h-[48px] px-5 rounded-[12px] bg-[#FFB020] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">ต่อยซ้าย</button>
-        <button type="button" disabled={phase === 'show'} onClick={() => punch('R')} className="min-h-[48px] px-5 rounded-[12px] bg-[#FF4B3E] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">ต่อยขวา</button>
+        <span className="text-[15px] text-[#B9B3C2]">{phase === 'show' ? 'รอสักครู่ แล้วต่อยครั้งต่อไป' : connected ? 'ต่อยเป้าได้เลย' : 'กด F / J หรือปุ่มด้านขวาแทนการต่อย'}</span>
+        {connected ? (
+          <button type="button" onClick={() => sendPad('TARE')} className="min-h-[48px] px-5 rounded-[12px] border-2 border-[#F3F1EC] text-[16px] font-bold">ตั้งศูนย์</button>
+        ) : (<>
+        <button type="button" disabled={phase === 'show'} onClick={() => simulate('L')} className="min-h-[48px] px-5 rounded-[12px] bg-[#FFB020] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">ต่อยซ้าย</button>
+        <button type="button" disabled={phase === 'show'} onClick={() => simulate('R')} className="min-h-[48px] px-5 rounded-[12px] bg-[#4DA3FF] text-[#0D0E11] text-[16px] font-bold disabled:opacity-40">ต่อยขวา</button>
+        </>)}
+        <PadLink measuring />
         <button type="button" onClick={finish} className="min-h-[48px] px-5 rounded-[12px] border-2 border-[#F3F1EC] text-[16px] font-bold">จบเกม</button>
       </HudBox>
 
@@ -175,6 +195,7 @@ export default function PunchPower() {
             <div className="text-[20px] text-[#C9CDD3] mb-6 leading-relaxed">ต่อยเป้าทีละ 1 ครั้ง ตรงไหนของเป้าก็ได้<br />จอจะบอกค่าแรงที่วัดได้ทันที · ทั้งหมด {TOTAL} ครั้ง</div>
             <button type="button" onClick={() => { setPhase('wait'); startedAt.current = Date.now() }} className="min-h-[64px] px-12 rounded-[18px] bg-[#FF4B3E] text-white text-[26px] font-extrabold">เริ่ม</button>
             <div className="mt-4 text-[15px] text-[#9AA0A8]">หรือต่อยเป้า 1 ครั้งเพื่อเริ่ม</div>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3"><PadLink measuring /></div>
             <button type="button" onClick={() => navigate('/games/punch')} className="mt-5 text-[16px] text-[#C9CDD3] underline">กลับ</button>
           </div>
         </div>
