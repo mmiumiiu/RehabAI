@@ -35,7 +35,7 @@ export function useBestScores() {
 }
 
 export default function GameCards() {
-  const { best, playedToday } = useBestScores()
+  const { playedToday } = useBestScores()
   return (
     <div className={`grid gap-[18px] ${GAMES.length > 1 ? 'md:grid-cols-2' : 'max-w-[460px]'}`}>
       {GAMES.map((g) => (
@@ -53,7 +53,7 @@ export default function GameCards() {
           </div>
           <p className="text-[14.5px] mb-2" style={{ color: g.dark }}>{g.desc}</p>
           <p className="text-[13px] font-semibold mb-4 opacity-80" style={{ color: g.dark }}>
-            {g.meta}{best[g.id] ? ` · คะแนนสูงสุด ${best[g.id]}` : ''}
+            {g.meta}
           </p>
           <Link
             to={g.to}
