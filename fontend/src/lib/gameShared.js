@@ -61,3 +61,35 @@ export function sfx(kind) {
     o.start(t); o.stop(t + p.d + 0.02)
   } catch { /* audio not available */ }
 }
+
+// Sounds for the boxing game, louder than sfx() because the player stands back
+// from the screen. 'punch': a thud with a slap on top. 'ready': a beep.
+export function punchSfx(kind) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)()
+    const t = actx.currentTime
+    const tone = (type, f0, f1, d, v) => {
+      const o = actx.createOscillator()
+      const g = actx.createGain()
+      o.type = type
+      o.frequency.setValueAtTime(f0, t)
+      o.frequency.exponentialRampToValueAtTime(f1, t + d)
+      g.gain.setValueAtTime(v, t)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      o.connect(g); g.connect(actx.destination)
+      o.start(t); o.stop(t + d + 0.02)
+    }
+    if (kind === 'ready') { tone('sine', 880, 880, 0.4, 0.5); return }
+    tone('sine', 170, 45, 0.28, 0.8)
+    const noise = actx.createBufferSource()
+    const buf = actx.createBuffer(1, Math.round(actx.sampleRate * 0.08), actx.sampleRate)
+    const data = buf.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2
+    const low = actx.createBiquadFilter()
+    const g = actx.createGain()
+    low.type = 'lowpass'; low.frequency.value = 1800; g.gain.value = 0.5
+    noise.buffer = buf
+    noise.connect(low); low.connect(g); g.connect(actx.destination)
+    noise.start(t)
+  } catch { /* audio not available */ }
+}

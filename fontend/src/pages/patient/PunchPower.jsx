@@ -4,7 +4,7 @@ import PadLink from '../../components/PadLink.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
-import { fmtClock } from '../../lib/gameShared.js'
+import { fmtClock, punchSfx } from '../../lib/gameShared.js'
 import { onPadHit, onPadPunch, sendPad, usePunchPad } from '../../lib/punchPad.js'
 import {
   ArenaBackdrop, FontLink, Glove, HudBox, PUNCH_CSS, PUNCH_FONT, PUNCH_NUM,
@@ -104,8 +104,15 @@ export default function PunchPower() {
   }, [connected])
 
   // the pad on screen moves on contact; the force arrives once the punch ends
-  useEffect(() => onPadHit((p) => { if (phase !== 'show') setWobble(p.t) }), [phase])
+  useEffect(() => onPadHit((p) => {
+    if (phase === 'show') return
+    setWobble(p.t)
+    punchSfx('punch')
+  }), [phase])
   useEffect(() => onPadPunch((p) => punch(Math.round(p.peakN))), [punch])
+
+  // beep each time the pad is ready for another punch
+  useEffect(() => { if (phase === 'wait') punchSfx('ready') }, [phase])
 
   const list = punches.current
   const best = list.length ? Math.max(...list.map((p) => p.force)) : null
