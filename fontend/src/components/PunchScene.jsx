@@ -79,16 +79,3 @@ export const HAND_LABEL = { L: 'ซ้าย', R: 'ขวา' }
 // Orange = left, blue = right: keep in step with the pad's lights (ringIdle in
 // voice_punch_pad.ino) and the therapist charts (PunchResults.jsx).
 export const HAND_COLOR = { L: '#FFB020', R: '#4DA3FF' }
-
-// Simulated punch force until the pad streams real readings.
-export function simulatedForce(min = 380, max = 980) {
-  return Math.round(min + Math.random() * (max - min))
-}
-
-// Keyboard stand-in for the gloves: F / ← = left, J / → = right.
-export function handFromKey(e) {
-  const k = e.key.toLowerCase()
-  if (k === 'f' || k === 'arrowleft' || k === 'ด') return 'L'
-  if (k === 'j' || k === 'arrowright' || k === '่') return 'R'
-  return null
-}

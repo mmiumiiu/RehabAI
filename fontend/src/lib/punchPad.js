@@ -20,6 +20,7 @@ let device = null
 let commandChar = null
 let queue = Promise.resolve()
 const stateListeners = new Set()
+const hitListeners = new Set()
 const punchListeners = new Set()
 const voiceListeners = new Set()
 
@@ -67,7 +68,7 @@ export async function connectPad() {
 
     const server = await device.gatt.connect()
     const service = await server.getPrimaryService(SERVICE)
-    await subscribe(service, PUNCH, (p) => punchListeners.forEach((fn) => fn(p)))
+    await subscribe(service, PUNCH, (p) => (p.hit ? hitListeners : punchListeners).forEach((fn) => fn(p)))
     await subscribe(service, VOICE, (v) => voiceListeners.forEach((fn) => fn(v)))
     await subscribe(service, STATUS, (status) => setState({ status }))
     commandChar = await service.getCharacteristic(COMMAND)
@@ -94,6 +95,13 @@ export function sendPad(command) {
   return queue
 }
 
+// fn ได้รับ { t } ทันทีที่หมัดแตะเป้า ก่อนรู้ค่าแรง ใช้กับภาพและจังหวะ
+export function onPadHit(fn) {
+  hitListeners.add(fn)
+  return () => { hitListeners.delete(fn) }
+}
+
+// เรียกเมื่อหมัดจบ (ช้ากว่า onPadHit ได้ถึง ~0.6 วินาที) ค่า t ตรงกับ onPadHit ของหมัดเดียวกัน
 // fn ได้รับ { t, peakN, impulse, reactMs, hand: 'L' | 'R' | '-', db } คืนค่าเป็นฟังก์ชันเลิกฟัง
 export function onPadPunch(fn) {
   punchListeners.add(fn)
