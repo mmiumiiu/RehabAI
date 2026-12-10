@@ -16,7 +16,7 @@ import {
 
 const TOTAL = 10       // punches per session
 const SHOW_MS = 2600   // how long each result stays before the next punch
-const MAX_N = 1000
+const MAX_N = 100        // full force meter; calibrated punches so far reach about 60 N
 function TargetPad({ wobbleKey, glow }) {
   return (
     <div className="absolute left-1/2 -translate-x-1/2" style={{ top: '16vh', height: '50vh', aspectRatio: '240 / 450' }}>
