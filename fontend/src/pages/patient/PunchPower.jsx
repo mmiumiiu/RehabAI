@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PadLink from '../../components/PadLink.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { sessionHistory } from '../../lib/services.js'
+import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
+import { punchResults, sessionHistory } from '../../lib/services.js'
 import { fmtClock } from '../../lib/gameShared.js'
 import { onPadHit, onPadPunch, sendPad, usePunchPad } from '../../lib/punchPad.js'
 import {
@@ -43,7 +44,8 @@ function TargetPad({ wobbleKey, glow }) {
 export default function PunchPower() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const connected = usePunchPad().link === 'connected'
+  const { link, status } = usePunchPad()
+  const connected = link === 'connected'
   const [phase, setPhase] = useState('ready') // ready | wait | show
   const [last, setLast] = useState(null) // { id, force }
   const [wobble, setWobble] = useState(0) // pad clock of the last contact
@@ -51,6 +53,8 @@ export default function PunchPower() {
   const punches = useRef([])
   const startedAt = useRef(0)
   const finished = useRef(false)
+  const calibrated = useRef(true)
+  if (status) calibrated.current = status.cal
 
   const finish = useCallback(() => {
     if (finished.current) return
@@ -63,6 +67,10 @@ export default function PunchPower() {
         type: 'big', game: 'punch-power', score: avg, reps: list.length, goal: TOTAL,
         duration: fmtClock((Date.now() - startedAt.current) / 1000),
         points: Math.max(...list.map((p) => p.force)),
+      })
+      punchResults.add(DEMO_PATIENT_ID, {
+        game: 'power', seconds: (Date.now() - startedAt.current) / 1000, calibrated: calibrated.current,
+        punches: list.map((p) => ({ force: p.force, hand: null, offBeat: false })),
       })
     }
     navigate('/games/punch/done?game=power', { replace: true, state: { punches: list.length, avg, best: Math.max(0, ...forces) } })

@@ -8,6 +8,7 @@ import json, pathlib, os, hmac, hashlib, base64, httpx, secrets, time, io
 from gtts import gTTS
 from dotenv import load_dotenv
 from lsvt_loud import router as lsvt_router
+from punch import router as punch_router
 load_dotenv()
 
 BASE = pathlib.Path(__file__).parent
@@ -113,6 +114,9 @@ app.add_middleware(
 
 # LSVT LOUD voice scoring (dB band + word accuracy) — see lsvt_loud.py
 app.include_router(lsvt_router)
+
+# Boxing-game results, patient -> therapist — see punch.py
+app.include_router(punch_router)
 
 class ScoreRequest(BaseModel):
     landmarks: List[List[List[float]]]  # [n_frames][33][4: x,y,z,visibility]
