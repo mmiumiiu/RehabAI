@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
 import { fmtClock } from '../../lib/gameShared.js'
-import { onPadHit, onPadPunch, sendPad, usePunchPad } from '../../lib/punchPad.js'
+import { onPadHit, onPadPunch, sendPad, usePunchPad, voiceDb } from '../../lib/punchPad.js'
 import beatmap from '../../lib/punch/beatmap-112-easy.json'
 import PadLink from '../../components/PadLink.jsx'
 import {
@@ -33,9 +33,10 @@ const PAD = {
 }
 const PAD_SIZE = 18 // vh
 const NOTE_SIZE = 11 // vh
-const FEEDBACK = { great: ['เยี่ยม!', '#FFD23F'], good: ['ดีมาก!', '#7CF5C0'], ok: ['ตรงจังหวะ!', '#FFFFFF'], early: ['ไม่เป็นไรค่ะ รอลูกบอลนิดนึงนะ', '#C9CDD3'] }
+const FEEDBACK = { great: ['เยี่ยม!', '#FFD23F'], good: ['ดีมาก!', '#7CF5C0'], ok: ['ตรงจังหวะ!', '#FFFFFF'], early: ['ไม่เป็นไรค่ะ รอลูกบอลนิดนึงนะ', '#C9CDD3'], miss: ['พลาด! ลองใหม่อีกครั้ง', '#FF6B6B'] }
+const FB_MS = 900 // each feedback word shows once, then fades away
 
-const RHYTHM_CSS = `@keyframes pp-tap{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-12vh) scale(.82)}100%{transform:translateY(0) scale(1)}}`
+const RHYTHM_CSS = `@keyframes pp-fb{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.12)}25%{opacity:1;transform:scale(1)}70%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3vh)}}@keyframes pp-tap{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-12vh) scale(.82)}100%{transform:translateY(0) scale(1)}}`
 
 export default function PunchRhythm() {
   const navigate = useNavigate()
@@ -49,7 +50,7 @@ export default function PunchRhythm() {
   const [combo, setCombo] = useState(0)
   const [fb, setFb] = useState(null) // { id, kind }
   const [tap, setTap] = useState({ L: 0, R: 0 })
-  const punches = useRef([]) // balls hit: { hand, offBeat, force } (force is null until the punch ends)
+  const punches = useRef([]) // balls hit: { hand, offBeat, force, db } (force/db are null until the punch ends)
   const calibrated = useRef(true)
   if (status) calibrated.current = status.cal
   const finished = useRef(false)
@@ -97,8 +98,15 @@ export default function PunchRhythm() {
   useEffect(() => {
     const missed = {}
     beatmap.cues.forEach((c, i) => { if (!judged[i] && now > c.t + WINDOW) missed[i] = 'miss' })
-    if (Object.keys(missed).length) { setJudged((j) => ({ ...j, ...missed })); setCombo(0) }
+    if (Object.keys(missed).length) { setJudged((j) => ({ ...j, ...missed })); setCombo(0); setFb({ id: Date.now(), kind: 'miss' }) }
   }, [now, judged])
+
+  // feedback never sticks: clear it after FB_MS (a new punch restarts the timer)
+  useEffect(() => {
+    if (!fb) return
+    const t = setTimeout(() => setFb(null), FB_MS)
+    return () => clearTimeout(t)
+  }, [fb])
 
   const start = () => {
     const a = audio.current
@@ -113,7 +121,7 @@ export default function PunchRhythm() {
 
   const hit = useCallback((i, dt) => {
     const { hand } = beatmap.cues[i]
-    punches.current.push({ hand, offBeat: dt > WINDOW, force: null })
+    punches.current.push({ hand, offBeat: dt > WINDOW, force: null, db: null })
     setJudged((j) => ({ ...j, [i]: 'hit' }))
     setCounts((c) => ({ ...c, [hand]: c[hand] + 1 }))
     setCombo((c) => c + 1)
@@ -155,7 +163,10 @@ export default function PunchRhythm() {
 
   // the force of that punch follows once it ends
   useEffect(() => onPadPunch((p) => {
-    if (p.t === padHitT.current) punches.current[punches.current.length - 1].force = Math.round(p.peakN)
+    if (p.t !== padHitT.current) return
+    const last = punches.current[punches.current.length - 1]
+    last.force = Math.round(p.peakN)
+    last.db = voiceDb(p) // voice: loudest dB around this punch (just recorded, not shown)
   }), [])
 
   const visible = beatmap.cues
@@ -200,9 +211,9 @@ export default function PunchRhythm() {
 
       {/* feedback */}
       {fb && (
-        <div key={fb.id} className="absolute inset-x-0 flex flex-col items-center z-10 pointer-events-none" style={{ top: '38vh' }}>
-          <div className="font-extrabold" style={{ fontSize: fb.kind === 'early' ? '3.6vh' : '7vh', color: FEEDBACK[fb.kind][1], textShadow: '0 4px 0 rgba(0,0,0,.4)', animation: 'pp-pop .5s' }}>{FEEDBACK[fb.kind][0]}</div>
-          {combo > 1 && fb.kind !== 'early' && <div className="text-[3vh] font-bold text-[#FFD23F]" style={PUNCH_NUM}>ตรงจังหวะ ×{combo}</div>}
+        <div key={fb.id} className="absolute inset-x-0 flex flex-col items-center z-10 pointer-events-none" style={{ top: '38vh', animation: `pp-fb ${FB_MS}ms ease-out forwards` }}>
+          <div className="font-extrabold" style={{ fontSize: fb.kind === 'early' ? '3.6vh' : '7vh', color: FEEDBACK[fb.kind][1], textShadow: '0 4px 0 rgba(0,0,0,.4)' }}>{FEEDBACK[fb.kind][0]}</div>
+          {combo > 1 && fb.kind !== 'early' && fb.kind !== 'miss' && <div className="text-[3vh] font-bold text-[#FFD23F]" style={PUNCH_NUM}>ตรงจังหวะ ×{combo}</div>}
         </div>
       )}
 

@@ -26,6 +26,7 @@ class Punch(BaseModel):
     force: float = Field(ge=0, le=10000)  # newtons
     hand: Optional[Literal["L", "R"]] = None  # None: the pad can't tell which hand
     offBeat: bool = False
+    db: Optional[float] = Field(default=None, ge=0, le=200)  # loudest voice around this punch (pad mic), None if not measured
 
 
 class Session(BaseModel):

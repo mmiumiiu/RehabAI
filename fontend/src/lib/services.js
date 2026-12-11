@@ -697,7 +697,8 @@ const PUNCH_RESULTS_MAX = 100
 
 export const punchResults = {
   // Newest first: [{ id, ts, game: 'power'|'rhythm', seconds, cues, calibrated,
-  //   punches: [{ force, hand: 'L'|'R'|null, offBeat }], localOnly? }]
+  //   punches: [{ force, hand: 'L'|'R'|null, offBeat, db }], localOnly? }]
+  //   db = loudest voice (dB) the pad's mic heard around that punch, null if not measured
   get(patientId) {
     return readJson(`${PUNCH_RESULTS_KEY}::${patientId}`, [])
   },

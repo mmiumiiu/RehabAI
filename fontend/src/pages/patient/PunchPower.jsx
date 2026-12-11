@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
 import { fmtClock, punchSfx } from '../../lib/gameShared.js'
-import { onPadHit, onPadPunch, sendPad, usePunchPad } from '../../lib/punchPad.js'
+import { onPadHit, onPadPunch, sendPad, usePunchPad, voiceDb } from '../../lib/punchPad.js'
 import {
   ArenaBackdrop, FontLink, Glove, HudBox, PUNCH_CSS, PUNCH_FONT, PUNCH_NUM,
 } from '../../components/PunchScene.jsx'
@@ -70,7 +70,7 @@ export default function PunchPower() {
       })
       punchResults.add(DEMO_PATIENT_ID, {
         game: 'power', seconds: (Date.now() - startedAt.current) / 1000, calibrated: calibrated.current,
-        punches: list.map((p) => ({ force: p.force, hand: null, offBeat: false })),
+        punches: list.map((p) => ({ force: p.force, hand: null, offBeat: false, db: p.db })),
       })
     }
     navigate('/games/punch/done?game=power', { replace: true, state: { punches: list.length, avg, best: Math.max(0, ...forces) } })
@@ -86,10 +86,10 @@ export default function PunchPower() {
     return () => clearTimeout(id)
   }, [phase, finish])
 
-  const punch = useCallback((force) => {
+  const punch = useCallback((force, db) => {
     if (phase === 'show') return // still showing the last result
     if (phase === 'ready') startedAt.current = Date.now()
-    const p = { id: Date.now() + Math.random(), force }
+    const p = { id: Date.now() + Math.random(), force, db }
     punches.current.push(p)
     setLast(p)
     setCount(punches.current.length)
@@ -109,7 +109,8 @@ export default function PunchPower() {
     setWobble(p.t)
     punchSfx('punch')
   }), [phase])
-  useEffect(() => onPadPunch((p) => punch(Math.round(p.peakN))), [punch])
+  // voice: loudest dB the pad's mic heard around this punch (just recorded, not shown)
+  useEffect(() => onPadPunch((p) => punch(Math.round(p.peakN), voiceDb(p))), [punch])
 
   // beep each time the pad is ready for another punch
   useEffect(() => { if (phase === 'wait') punchSfx('ready') }, [phase])

@@ -108,6 +108,10 @@ export function onPadPunch(fn) {
   return () => { punchListeners.delete(fn) }
 }
 
+// ค่าเสียง (dB) ของหมัดนี้ ปัดเป็นทศนิยม 1 ตำแหน่ง หรือ null ถ้าเป้ารุ่นเก่าไม่ได้ส่งมา
+// db = เสียงดังสุดที่ไมค์บนเป้าได้ยินในช่วง ~0.6 วินาทีรอบหมัด (recentPeakDb ใน voice_punch_pad.ino)
+export const voiceDb = (p) => (Number.isFinite(p?.db) ? Math.round(p.db * 10) / 10 : null)
+
 // fn ได้รับ { db } ทุก 100 ms ระหว่างที่เป้าทำงาน
 export function onPadVoice(fn) {
   voiceListeners.add(fn)
