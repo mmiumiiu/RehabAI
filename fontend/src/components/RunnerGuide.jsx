@@ -287,7 +287,7 @@ function Demo({ onNext, onSkip }) {
         <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" className="w-full h-full" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
       </div>
       <div className="mt-5 text-center font-extrabold leading-tight" style={{ fontSize: 'clamp(32px,5.6vw,64px)' }}>
-        ยืนหน้าจอ แล้วก้าว<span className="text-[#FFD23F]">เร็วๆ</span> ไปซ้าย-ขวา<br />ตัววิ่งในเกมจะเปลี่ยนเลนตาม
+        ยืนหน้าจอ แล้วก้าวไป<span className="text-[#FFD23F]">ซ้าย-ขวา</span><br />ตัววิ่งในเกมจะเปลี่ยนเลนตาม
         <div className="font-semibold text-[#C9CDD3] mt-1" style={{ fontSize: '.5em' }}>หลบกรวย · เก็บเหรียญ · ยืนตรงกลาง = เลนกลาง</div>
       </div>
       <div className="flex flex-wrap justify-center gap-3 mt-6">
