@@ -119,7 +119,7 @@ export default function RunnerGuide({ lmRef, keyLane, status, poseReady, ar, onD
   }
   const pass = () => { if (ok) return; setOk(true); sfx('coin'); setTimeout(next, 1300) }
 
-  // demo: move on by itself after two loops
+  // demo: move on by itself after a few loops
   useEffect(() => {
     if (step !== 'demo') return
     const id = setTimeout(next, 13000)
@@ -250,40 +250,45 @@ function Coin() {
   )
 }
 
-// cartoon coach (same style as the boxing how-to) stepping between three lanes
+// a person standing in front of the TV, stepping quickly left and right: the runner on the screen changes lane with them
 function Demo({ onNext, onSkip }) {
-  const D = 'dur="6s" repeatCount="indefinite"'
-  const kt = 'keyTimes="0;.12;.24;.42;.52;.64;.82;.92;1"'
-  const xs = 'values="500 470;500 470;270 470;270 470;500 470;730 470;730 470;500 470;500 470"'
-  const legs = 'values="M-16-88L-26 0M16-88L26 0;M-16-88L-26 0;M-16-88L-70 0M16-88L50 0;M-16-88L-26 0M16-88L26 0;M-16-88L-26 0M16-88L26 0;M-16-88L-50 0M16-88L70 0;M-16-88L-26 0M16-88L26 0;M-16-88L-26 0M16-88L26 0;M-16-88L-26 0M16-88L26 0"'
+  const D = 'dur="4s" repeatCount="indefinite"'
+  const kt = 'keyTimes="0;.1;.22;.4;.5;.52;.62;.8;.9;1"'
+  const N = 'M-20-96L-26 0M20-96L26 0', S = 'M-20-96L-78 0M20-96L70 0'
+  const legKt = 'keyTimes="0;.1;.16;.22;.4;.45;.5;.52;.57;.62;.8;.85;.9;1"'
+  const legs = [N, N, S, N, N, S, N, N, S, N, N, S, N, N].join(';')
+  const cone = (from, to) => `<g opacity="0"><animate attributeName="opacity" ${D} keyTimes="0;${from};${from + 0.01};${to};${to + 0.01};1" values="0;0;1;1;0;0"/>
+      <g><animateTransform attributeName="transform" type="translate" ${D} keyTimes="0;${from};${to};1" values="500 100;500 100;500 262;500 262"/><animateTransform attributeName="transform" type="scale" additive="sum" ${D} keyTimes="0;${from};${to};1" values=".5;.5;1.5;1.5"/>
+        <path d="M0-26L12 0H-12z" fill="#ff7a2f"/><path d="M-7-11h14l2 4h-18z" fill="#fff"/><rect x="-15" y="-2" width="30" height="5" rx="2" fill="#d8571a"/></g></g>`
   const svg = `
-    <polygon points="380,150 620,150 1000,500 0,500" fill="#7a8796"/>
-    <path d="M460 150L300 500M540 150L700 500" stroke="#fff" stroke-width="8" stroke-dasharray="30 22"/>
-    <g opacity="0"><animate attributeName="opacity" ${D} keyTimes="0;.22;.24;.46;.48;1" values="0;0;1;1;0;0"/>
-      <g><animateTransform attributeName="transform" type="translate" ${D} keyTimes="0;.24;.46;1" values="500 170;500 170;500 520;500 520"/><animateTransform attributeName="transform" type="scale" additive="sum" ${D} keyTimes="0;.24;.46;1" values="1;.6;1.6;1.6"/>
-        <path d="M0-80L34 0H-34z" fill="#ff7a2f"/><path d="M-22-30h44l4 12h-52z" fill="#fff"/><rect x="-44" y="-4" width="88" height="12" rx="4" fill="#d8571a"/></g></g>
-    <g opacity="0"><animate attributeName="opacity" ${D} keyTimes="0;.62;.64;.86;.88;1" values="0;0;1;1;0;0"/>
-      <g><animateTransform attributeName="transform" type="translate" ${D} keyTimes="0;.64;.86;1" values="500 170;500 170;500 520;500 520"/><animateTransform attributeName="transform" type="scale" additive="sum" ${D} keyTimes="0;.64;.86;1" values="1;.6;1.6;1.6"/>
-        <path d="M0-80L34 0H-34z" fill="#ff7a2f"/><path d="M-22-30h44l4 12h-52z" fill="#fff"/><rect x="-44" y="-4" width="88" height="12" rx="4" fill="#d8571a"/></g></g>
-    <g><animateTransform attributeName="transform" type="translate" ${D} ${kt} ${xs}/>
-      <path d="" stroke="#e8ecff" stroke-width="22" stroke-linecap="round"><animate attributeName="d" ${D} ${kt} ${legs}/></path>
-      <rect x="-38" y="-206" width="76" height="120" rx="10" fill="#2e8b57"/>
-      <path d="M-36-190L-70-110M36-190L70-110" stroke="#f2c29b" stroke-width="20" stroke-linecap="round"/>
-      <circle cx="0" cy="-250" r="42" fill="#f2c29b"/><path d="M-42-258a42 42 0 0 1 84 0q-42-27-84 0" fill="#3b2416"/>
-      <circle cx="-14" cy="-246" r="5" fill="#3b2416"/><circle cx="14" cy="-246" r="5" fill="#3b2416"/><path d="M-12-226q12 9 24 0" stroke="#3b2416" stroke-width="4" fill="none" stroke-linecap="round"/>
-    </g>
-    <g font-family="Kanit" font-weight="800" font-size="40" text-anchor="middle">
-      <text x="160" y="90" fill="#FFD23F" opacity="0">← ก้าวซ้าย<animate attributeName="opacity" ${D} keyTimes="0;.12;.42;1" values="0;1;0;0" calcMode="discrete"/></text>
-      <text x="840" y="90" fill="#FFD23F" opacity="0">ก้าวขวา →<animate attributeName="opacity" ${D} keyTimes="0;.52;.82;1" values="0;1;0;0" calcMode="discrete"/></text>
+    <rect width="1000" height="500" fill="#2a2f45"/><rect y="400" width="1000" height="100" fill="#3a3550"/>
+    <rect x="260" y="20" width="480" height="280" rx="16" fill="#11131c"/>
+    <rect x="276" y="36" width="448" height="248" rx="6" fill="#8FD3FF"/>
+    <polygon points="472,84 528,84 700,284 300,284" fill="#5d6673"/>
+    <path d="M490 84L420 284M510 84L580 284" stroke="#fff" stroke-width="4" stroke-dasharray="12 9"/>
+    ${cone(0.12, 0.4)}${cone(0.54, 0.8)}
+    <g><animateTransform attributeName="transform" type="translate" ${D} ${kt} values="500 270;500 270;372 270;372 270;500 270;500 270;628 270;628 270;500 270;500 270"/><g transform="scale(1.4)">
+      <rect x="-9" y="-30" width="18" height="22" rx="5" fill="#3D87E8"/><circle cx="0" cy="-36" r="8" fill="#f2c29b"/><path d="M-5-8L-7 4M5-8L7 4" stroke="#24345c" stroke-width="5" stroke-linecap="round"/></g></g>
+    <rect x="478" y="6" width="44" height="18" rx="6" fill="#11131c"/><circle cx="500" cy="15" r="6" fill="#4DA3FF"/>
+    <rect x="490" y="300" width="20" height="30" fill="#11131c"/><rect x="430" y="326" width="140" height="10" rx="4" fill="#11131c"/>
+    <g><animateTransform attributeName="transform" type="translate" ${D} ${kt} values="500 498;500 498;330 498;330 498;500 498;500 498;670 498;670 498;500 498;500 498"/><g transform="scale(.68)">
+      <path d="${N}" stroke="#24345c" stroke-width="26" stroke-linecap="round"><animate attributeName="d" ${D} ${legKt} values="${legs}"/></path>
+      <rect x="-46" y="-216" width="92" height="128" rx="14" fill="#2e8b57"/>
+      <path d="M-44-196L-80-112M44-196L80-112" stroke="#f2c29b" stroke-width="22" stroke-linecap="round"/>
+      <circle cx="0" cy="-252" r="46" fill="#3b2416"/>
+    </g></g>
+    <g font-family="Kanit" font-weight="800" font-size="42" text-anchor="middle">
+      <text x="130" y="170" fill="#FFD23F" opacity="0">← ก้าวซ้าย<animate attributeName="opacity" ${D} keyTimes="0;.1;.4;1" values="0;1;0;0" calcMode="discrete"/></text>
+      <text x="870" y="170" fill="#FFD23F" opacity="0">ก้าวขวา →<animate attributeName="opacity" ${D} keyTimes="0;.52;.8;1" values="0;1;0;0" calcMode="discrete"/></text>
     </g>`
   return (
     <div className="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 text-white" style={{ background: 'radial-gradient(ellipse at 50% 0%, #2a3566 0%, #141a2e 70%)' }}>
-      <div className="w-full max-w-[1100px] rounded-[24px] overflow-hidden" style={{ background: 'linear-gradient(#8FD3FF,#cfeaff 55%)', aspectRatio: '2 / 1', maxHeight: '52vh' }}>
+      <div className="w-full max-w-[1100px] rounded-[24px] overflow-hidden" style={{ background: '#2a2f45', aspectRatio: '2 / 1', maxHeight: '52vh' }}>
         <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" className="w-full h-full" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
       </div>
       <div className="mt-5 text-center font-extrabold leading-tight" style={{ fontSize: 'clamp(32px,5.6vw,64px)' }}>
-        ก้าวเท้ากว้างๆ ไป<span className="text-[#FFD23F]">ซ้าย-ขวา</span><br />เพื่อเปลี่ยนเลน หลบสิ่งกีดขวาง
-        <div className="font-semibold text-[#C9CDD3] mt-1" style={{ fontSize: '.5em' }}>ยืนตรงกลาง = เลนกลาง · เก็บเหรียญระหว่างทาง</div>
+        ยืนหน้าจอ แล้วก้าว<span className="text-[#FFD23F]">เร็วๆ</span> ไปซ้าย-ขวา<br />ตัววิ่งในเกมจะเปลี่ยนเลนตาม
+        <div className="font-semibold text-[#C9CDD3] mt-1" style={{ fontSize: '.5em' }}>หลบกรวย · เก็บเหรียญ · ยืนตรงกลาง = เลนกลาง</div>
       </div>
       <div className="flex flex-wrap justify-center gap-3 mt-6">
         <button type="button" onClick={onNext} className="min-h-[60px] px-9 rounded-full bg-[#E0262B] text-[22px] font-bold" style={{ boxShadow: '0 4px 0 #8e1216' }}>เปิดกล้อง ลองก้าวดู →</button>
