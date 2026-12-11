@@ -24,6 +24,28 @@ const hitListeners = new Set()
 const punchListeners = new Set()
 const voiceListeners = new Set()
 
+// เสียงของแต่ละหมัด: ไมค์อยู่บนเป้า เลยได้ยินเสียงนวมกระแทก ("ปึก") ด้วย
+// จึงจำค่าเสียงที่เป้าส่งมาทุก 100 ms พร้อมเวลาที่เบราว์เซอร์ได้รับ แล้วตอนคิดค่าของหมัด
+// ไม่นับช่วงรอบจังหวะที่นวมแตะเป้า เหลือแต่เสียงคนก่อนแตะและหลังแตะ
+const VOICE_KEEP_MS = 2500
+const PRE_MS = 800            // เก็บเสียงก่อนนวมแตะเป้าย้อนไปถึงเท่านี้
+const IMPACT_BEFORE_MS = 50   // ไม่นับตั้งแต่ก่อนแตะเท่านี้ …
+const IMPACT_AFTER_MS = 250   // … จนถึงหลังแตะเท่านี้ (เสียงกระแทก)
+const POST_MS = 800           // เก็บเสียงหลังแตะไปถึงเท่านี้
+const SAMPLE_MS = 100         // ค่าหนึ่งค่า = เสียงช่วง 100 ms ก่อนเวลาที่ได้รับ
+let voiceBuf = []             // { at, db } at = performance.now() ตอนได้รับ
+const hitAt = new Map()       // t ของเป้า -> performance.now() ตอนนวมแตะเป้า
+
+function rememberVoice(v) {
+  const at = performance.now()
+  if (Number.isFinite(v?.db)) voiceBuf.push({ at, db: v.db })
+  voiceBuf = voiceBuf.filter((x) => at - x.at <= VOICE_KEEP_MS)
+}
+function rememberHit(p) {
+  hitAt.set(p.t, performance.now())
+  if (hitAt.size > 20) hitAt.delete(hitAt.keys().next().value)
+}
+
 function setState(patch) {
   state = { ...state, ...patch }
   stateListeners.forEach((fn) => fn())
@@ -68,8 +90,11 @@ export async function connectPad() {
 
     const server = await device.gatt.connect()
     const service = await server.getPrimaryService(SERVICE)
-    await subscribe(service, PUNCH, (p) => (p.hit ? hitListeners : punchListeners).forEach((fn) => fn(p)))
-    await subscribe(service, VOICE, (v) => voiceListeners.forEach((fn) => fn(v)))
+    await subscribe(service, PUNCH, (p) => {
+      if (p.hit) rememberHit(p)
+      ;(p.hit ? hitListeners : punchListeners).forEach((fn) => fn(p))
+    })
+    await subscribe(service, VOICE, (v) => { rememberVoice(v); voiceListeners.forEach((fn) => fn(v)) })
     await subscribe(service, STATUS, (status) => setState({ status }))
     commandChar = await service.getCharacteristic(COMMAND)
     setState({ link: 'connected' })
@@ -109,8 +134,22 @@ export function onPadPunch(fn) {
 }
 
 // ค่าเสียง (dB) ของหมัดนี้ ปัดเป็นทศนิยม 1 ตำแหน่ง หรือ null ถ้าเป้ารุ่นเก่าไม่ได้ส่งมา
-// db = เสียงดังสุดที่ไมค์บนเป้าได้ยินในช่วง ~0.6 วินาทีรอบหมัด (recentPeakDb ใน voice_punch_pad.ino)
-export const voiceDb = (p) => (Number.isFinite(p?.db) ? Math.round(p.db * 10) / 10 : null)
+// db = เสียงคนดังสุดรอบหมัด โดยไม่นับเสียงนวมกระแทกเป้า (ดูค่าเวลาด้านบน)
+// เรียกตอนได้ onPadPunch: ใช้เสียงดังสุดก่อนแตะเป้า (PRE_MS) และหลังแตะ (POST_MS) โดยข้ามช่วงกระแทก
+// ถ้าไม่ได้รับค่าเสียงแบบต่อเนื่องหรือสัญญาณแตะเป้า (เฟิร์มแวร์รุ่นเก่า) ใช้ค่า db ที่เป้าส่งมากับหมัดแทน
+export function voiceDb(p) {
+  const round = (x) => Math.round(x * 10) / 10
+  const T = hitAt.get(p?.t)
+  if (T != null && voiceBuf.length) {
+    const kept = voiceBuf.filter(({ at }) => {
+      if (at < T - PRE_MS || at > T + POST_MS) return false
+      const overlapsImpact = at > T - IMPACT_BEFORE_MS && at - SAMPLE_MS < T + IMPACT_AFTER_MS
+      return !overlapsImpact
+    })
+    return kept.length ? round(Math.max(...kept.map((x) => x.db))) : null
+  }
+  return Number.isFinite(p?.db) ? round(p.db) : null
+}
 
 // fn ได้รับ { db } ทุก 100 ms ระหว่างที่เป้าทำงาน
 export function onPadVoice(fn) {
