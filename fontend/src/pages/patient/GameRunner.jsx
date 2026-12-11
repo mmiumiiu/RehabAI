@@ -8,7 +8,8 @@ import { sessionHistory } from '../../lib/services.js'
 import SOSButton from '../../components/SOSButton.jsx'
 import FallAlert from '../../components/FallAlert.jsx'
 import { ArrowLeft, Refresh, Home } from '../../components/icons.jsx'
-import { Overlay, StatusLine } from '../../components/GameUI.jsx'
+import { Overlay } from '../../components/GameUI.jsx'
+import RunnerGuide, { LaneOverlay, camBoxStyle } from '../../components/RunnerGuide.jsx'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Game 2 — วิ่งหลบสิ่งกีดขวาง (3 lanes, LSVT BIG side steps)
@@ -27,7 +28,8 @@ const OBSTACLES = ['barrier', 'cone', 'crate']
 
 export default function GameRunner() {
   const navigate = useNavigate()
-  const [phase, setPhase] = useState('intro') // intro | countdown | play | end
+  const [phase, setPhase] = useState('guide') // guide | countdown | play | end
+  const [ar, setAr] = useState(16 / 9) // camera picture width / height
   const [count, setCount] = useState(3)
   const [hud, setHud] = useState({ score: 0, lives: LIVES, coins: 0, left: ROUND_SEC, lane: 0 })
   const [result, setResult] = useState(null)
@@ -199,8 +201,19 @@ export default function GameRunner() {
       </div>
       {phase === 'play' && <SOSButton reason="fall" />}
 
-      {/* camera feed is only used for pose tracking — kept out of sight */}
-      <video ref={videoRef} muted playsInline className="absolute left-0 top-0 w-px h-px opacity-0 pointer-events-none" />
+      {/* the patient sees themselves: big while practising and counting down, small in the corner while playing */}
+      <video ref={videoRef} muted playsInline
+        onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setAr(v.videoWidth / v.videoHeight) }}
+        className="pointer-events-none bg-black"
+        style={phase === 'end' ? { position: 'absolute', width: 1, height: 1, opacity: 0 } : { ...camBoxStyle(phase === 'play' ? 'small' : 'big', ar, true), objectFit: 'fill', zIndex: phase === 'play' ? 10 : 5 }} />
+      {phase === 'play' && (
+        <div style={camBoxStyle('small', ar)} className="z-10 pointer-events-none">
+          <LaneOverlay lmRef={lmRef} center={center} lane={hud.lane} small />
+        </div>
+      )}
+      {phase === 'guide' && (
+        <RunnerGuide lmRef={lmRef} keyLane={keyLane} status={status} poseReady={poseReady} ar={ar} onDone={() => setPhase('countdown')} />
+      )}
 
       {phase === 'play' && hud.noPerson && (
         <div className="absolute bottom-6 left-6 z-10 px-5 py-3 rounded-2xl text-white text-[17px] font-bold" style={{ background: 'rgba(35,30,54,.8)' }}>
@@ -211,25 +224,6 @@ export default function GameRunner() {
         <div className="absolute bottom-6 left-6 z-10 px-5 py-3 rounded-2xl text-white text-[17px] font-bold max-w-[50vw]" style={{ background: 'rgba(35,30,54,.72)' }}>
           ก้าวเท้ากว้างๆ ไปซ้าย/ขวา เพื่อเปลี่ยนเลน · กลับมายืนตรงกลางเพื่ออยู่เลนกลาง
         </div>
-      )}
-
-      {phase === 'intro' && (
-        <Overlay>
-          <div className="text-[60px] leading-none mb-2">🏃‍♂️🚧</div>
-          <h1 className="font-heading text-[30px] font-bold text-ink-primary mb-1">วิ่งเก็บเหรียญ</h1>
-          <p className="text-[15px] text-ink-secondary mb-5">LSVT BIG · ก้าวข้าง ถ่ายน้ำหนัก · เล่น {ROUND_SEC} วินาที</p>
-          <ol className="text-left text-[16px] text-ink-primary space-y-2.5 mb-6 max-w-[460px] mx-auto">
-            <li>1. ยืนตรงกลางหน้ากล้อง ให้เห็นตัวตั้งแต่หัวถึงสะโพก</li>
-            <li>2. ตอนนับถอยหลัง <b>ยืนนิ่งตรงกลาง</b> — ระบบจะจำตำแหน่งนี้เป็นเลนกลาง</li>
-            <li>3. <b>ก้าวเท้ากว้างๆ</b> ไปทางซ้ายหรือขวาเพื่อสไลด์เปลี่ยนเลน หลบสิ่งกีดขวาง และเก็บเหรียญ 🪙</li>
-            <li>4. ชนได้ {LIVES} ครั้ง · มีปุ่ม SOS ตลอดเวลา</li>
-          </ol>
-          <StatusLine status={status} poseReady={poseReady} />
-          <button disabled={status !== 'live'} onClick={() => setPhase('countdown')} className="btn-primary max-w-[320px] text-[18px] py-4">
-            เริ่มเกม
-          </button>
-          <p className="text-[12px] text-ink-muted mt-3">ผู้ดูแลกดปุ่มลูกศร ← → บนคีย์บอร์ดช่วยบังคับได้</p>
-        </Overlay>
       )}
 
       {phase === 'countdown' && (
