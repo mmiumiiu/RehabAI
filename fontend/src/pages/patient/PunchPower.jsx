@@ -49,6 +49,8 @@ export default function PunchPower() {
   const [phase, setPhase] = useState('ready') // ready | wait | show
   const [last, setLast] = useState(null) // { id, force }
   const [wobble, setWobble] = useState(0) // pad clock of the last contact
+  // the pad can't tell which hand punched, so the on-screen gloves take turns
+  const [jab, setJab] = useState({ hand: 'R', n: 0 })
   const [count, setCount] = useState(0)
   const punches = useRef([])
   const startedAt = useRef(0)
@@ -107,6 +109,7 @@ export default function PunchPower() {
   useEffect(() => onPadHit((p) => {
     if (phase === 'show') return
     setWobble(p.t)
+    setJab((j) => ({ hand: j.hand === 'L' ? 'R' : 'L', n: j.n + 1 }))
     punchSfx('punch')
   }), [phase])
   // voice: loudest dB the pad's mic heard around this punch (just recorded, not shown)
@@ -139,10 +142,11 @@ export default function PunchPower() {
 
       {/* gloves */}
       {['L', 'R'].map((h) => (
-        <div key={h} className="absolute z-[5]" style={{
+        <div key={`${h}-${jab.hand === h ? jab.n : 0}`} className="absolute z-[5]" style={{
           top: '60vh', height: '46vh', aspectRatio: '340 / 420',
           left: h === 'L' ? 'calc(50% - 51vh)' : 'calc(50% + 14vh)',
-          transformOrigin: '50% 80%', animation: 'pp-idle 1.6s ease-in-out infinite',
+          transformOrigin: '50% 80%',
+          animation: jab.n && jab.hand === h ? `pp-jab${h} .45s ease-out` : 'pp-idle 1.6s ease-in-out infinite',
         }}>
           <Glove side={h} />
         </div>
