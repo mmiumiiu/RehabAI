@@ -11,7 +11,7 @@ export default function PunchHub() {
 
   const cards = [
     {
-      to: '/games/punch/power', title: 'วัดระดับความแรง', desc: ['ต่อยเป้าให้เต็มแรง', 'ดูว่าหมัดวันนี้แรงแค่ไหน'],
+      to: '/games/punch/power/howto', title: 'วัดระดับความแรง', desc: ['ต่อยเป้าให้เต็มแรง', 'ดูว่าหมัดวันนี้แรงแค่ไหน'],
       color: '#FF4B3E', btnText: '#FFFFFF', bg: 'linear-gradient(160deg, #3A1A1C 0%, #17191E 70%)',
       icon: (
         <svg width="130" height="130" viewBox="0 0 24 24" fill="none" stroke="#FF4B3E" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -20,7 +20,7 @@ export default function PunchHub() {
       ),
     },
     {
-      to: '/games/punch/rhythm', title: 'เล่นเกม', desc: ['ชกตามจังหวะเพลง', 'สนุก ๆ ไม่มีแพ้'],
+      to: '/games/punch/rhythm/howto', title: 'เล่นเกม', desc: ['ชกตามจังหวะเพลง', 'สนุก ๆ ไม่มีแพ้'],
       color: '#FFB020', btnText: '#0D0E11', bg: 'linear-gradient(160deg, #3A2E14 0%, #17191E 70%)',
       icon: (
         <svg width="130" height="130" viewBox="0 0 24 24" fill="none" stroke="#FFB020" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -36,6 +36,7 @@ import PunchHub from './pages/patient/PunchHub.jsx'
 import PunchPower from './pages/patient/PunchPower.jsx'
 import PunchRhythm from './pages/patient/PunchRhythm.jsx'
 import PunchDone from './pages/patient/PunchDone.jsx'
+import PunchHowTo from './pages/patient/PunchHowTo.jsx'
 
 // Therapist pages
 import TherapistLogin from './pages/therapist/TherapistLogin.jsx'
@@ -139,6 +140,8 @@ export default function App() {
         <Route path="/training/loud/session" element={<RequireAuth role="patient"><KeyedLoudSession /></RequireAuth>} />
         <Route path="/games/runner" element={<RequireAuth role="patient"><GameRunner /></RequireAuth>} />
         <Route path="/games/punch" element={<RequireAuth role="patient"><PunchHub /></RequireAuth>} />
+        <Route path="/games/punch/power/howto" element={<RequireAuth role="patient"><PunchHowTo game="power" /></RequireAuth>} />
+        <Route path="/games/punch/rhythm/howto" element={<RequireAuth role="patient"><PunchHowTo game="rhythm" /></RequireAuth>} />
         <Route path="/games/punch/power" element={<RequireAuth role="patient"><PunchPower /></RequireAuth>} />
         <Route path="/games/punch/rhythm" element={<RequireAuth role="patient"><PunchRhythm /></RequireAuth>} />
         <Route path="/games/punch/done" element={<RequireAuth role="patient"><PunchDone /></RequireAuth>} />

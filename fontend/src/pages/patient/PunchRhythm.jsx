@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
 import { fmtClock } from '../../lib/gameShared.js'
@@ -40,6 +40,7 @@ const RHYTHM_CSS = `@keyframes pp-fb{0%{opacity:0;transform:scale(.6)}15%{opacit
 
 export default function PunchRhythm() {
   const navigate = useNavigate()
+  const autostart = useLocation().state?.autostart // came from the how-to countdown
   const { link, status } = usePunchPad()
   const connected = link === 'connected'
   const audio = useRef(null)
@@ -113,6 +114,11 @@ export default function PunchRhythm() {
     if (!a) return
     a.play().then(() => setPhase('play')).catch(() => setPhase('play'))
   }
+  // straight from the how-to countdown: start the song once the pad is connected
+  useEffect(() => {
+    if (autostart && connected && phase === 'ready') start()
+  }, [autostart, connected]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const togglePause = () => {
     const a = audio.current
     if (!a) return

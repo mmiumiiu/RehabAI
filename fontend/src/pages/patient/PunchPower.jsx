@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import PadLink from '../../components/PadLink.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
@@ -43,6 +43,7 @@ function TargetPad({ wobbleKey, glow }) {
 
 export default function PunchPower() {
   const navigate = useNavigate()
+  const autostart = useLocation().state?.autostart // came from the how-to countdown
   const { user } = useAuth()
   const { link, status } = usePunchPad()
   const connected = link === 'connected'
@@ -97,6 +98,11 @@ export default function PunchPower() {
     setCount(punches.current.length)
     setPhase('show')
   }, [phase])
+
+  // straight from the how-to countdown: skip the start card once the pad is connected
+  useEffect(() => {
+    if (autostart && connected && phase === 'ready') { setPhase('wait'); startedAt.current = Date.now() }
+  }, [autostart, connected]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // the pad only measures between START and STOP
   useEffect(() => {
