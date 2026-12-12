@@ -4,7 +4,8 @@ import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
 import { fmtClock, punchSfx, unlockAudio } from '../../lib/gameShared.js'
 import { onPadHit, onPadPunch, sendPad, usePunchPad, voiceDb } from '../../lib/punchPad.js'
-import beatmap from '../../lib/punch/beatmap-112-easy.json'
+import { RHYTHM_LEVELS, getRhythmLevel, setRhythmLevel } from '../../lib/punch/levels.js'
+import RhythmLevelPicker from '../../components/RhythmLevelPicker.jsx'
 import PadLink from '../../components/PadLink.jsx'
 import {
   ArenaBackdrop, FontLink, Glove, HudBox, PUNCH_CSS, PUNCH_FONT, PUNCH_NUM,
@@ -20,10 +21,10 @@ import {
 // The pad has one force sensor, so it can't see which hand was used: a punch is
 // credited to the hand the light asked for.
 
-const SONG = { src: '/audio/punch-rhythm-112.mp3', title: 'PunchPower Aerobic', bpm: beatmap.bpm }
+const SONG = { src: '/audio/punch-rhythm-112.mp3', title: 'PunchPower Aerobic', bpm: 112 }
 const LEAD = 2.0 // seconds a ball takes to fly in
 const WINDOW = 0.45 // seconds either side of the beat that still counts
-const LIGHT_LEAD = 1.0 // seconds the pad lights up before the beat; LIGHT_LEAD + WINDOW = CUE_TIMEOUT_MS in voice_punch_pad.ino
+// seconds the pad lights up before the beat: per level (see levels.js); 1.0 + WINDOW = CUE_TIMEOUT_MS in voice_punch_pad.ino
 const PAD_REBOUND_MS = 500 // the pad swinging back can register as a second punch
 const TEAM_GOAL = 5000
 const TEAM_BASE = 3420
@@ -40,7 +41,11 @@ const RHYTHM_CSS = `@keyframes pp-fb{0%{opacity:0;transform:scale(.6)}15%{opacit
 
 export default function PunchRhythm() {
   const navigate = useNavigate()
-  const autostart = useLocation().state?.autostart // came from the how-to countdown
+  const loc = useLocation()
+  const autostart = loc.state?.autostart // came from the how-to countdown
+  const [level, setLevelState] = useState(() => loc.state?.level || getRhythmLevel())
+  const setLevel = (v) => { setLevelState(v); setRhythmLevel(v) }
+  const { beatmap, lightLead: LIGHT_LEAD, name: levelName } = RHYTHM_LEVELS[level]
   const { link, status } = usePunchPad()
   const connected = link === 'connected'
   const audio = useRef(null)
@@ -71,16 +76,16 @@ export default function PunchRhythm() {
     if (hits) {
       sessionHistory.add({
         type: 'big', game: 'punch-rhythm', score: Math.round((hits / beatmap.cues.length) * 100), reps: hits,
-        goal: beatmap.cues.length, duration: fmtClock(nowRef.current), points: hits * 100,
+        goal: beatmap.cues.length, duration: fmtClock(nowRef.current), points: hits * 100, level,
       })
     }
     if (measured.length) {
       punchResults.add(DEMO_PATIENT_ID, {
-        game: 'rhythm', seconds: nowRef.current, cues: beatmap.cues.length, calibrated: calibrated.current, punches: measured,
+        game: 'rhythm', level, seconds: nowRef.current, cues: beatmap.cues.length, calibrated: calibrated.current, punches: measured,
       })
     }
     navigate('/games/punch/done?game=rhythm', { replace: true, state: { punches: hits, avg } })
-  }, [navigate])
+  }, [navigate, beatmap, level])
 
   // animation clock follows the music
   useEffect(() => {
@@ -141,7 +146,7 @@ export default function PunchRhythm() {
     setCounts((c) => ({ ...c, [hand]: c[hand] + 1 }))
     setCombo((c) => c + 1)
     setFb({ id: Date.now(), kind: dt < 0.15 ? 'great' : dt < 0.3 ? 'good' : 'ok' })
-  }, [])
+  }, [beatmap])
 
   // the pad only measures between START and STOP
   useEffect(() => {
@@ -285,7 +290,9 @@ export default function PunchRhythm() {
             <div className="text-[20px] text-[#C9CDD3] mb-6 leading-relaxed">
               ลูกบอลจะลอยมาตามจังหวะเพลง<br />ลูกบอลเข้าวง<b className="text-[#FFB020]">ซ้าย</b>ต่อยมือซ้าย เข้าวง<b className="text-[#7DBBFF]">ขวา</b>ต่อยมือขวา<br />ไม่ทันก็ไม่เป็นไร เพลงเล่นต่อ
             </div>
-            <button type="button" disabled={!connected} onClick={start} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFB020] text-[#0D0E11] text-[26px] font-extrabold disabled:opacity-40">เริ่มเพลง</button>
+            <div className="text-[18px] text-[#C9CDD3] mb-3">เลือกความเร็ว</div>
+            <div className="mb-6"><RhythmLevelPicker value={level} onChange={setLevel} /></div>
+            <button type="button" disabled={!connected} onClick={start} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFB020] text-[#0D0E11] text-[26px] font-extrabold disabled:opacity-40">เริ่มเพลง · {levelName}</button>
             {!connected && <div className="mt-4 text-[15px] text-[#9AA0A8]">เชื่อมต่อเป้าก่อนเริ่มเล่น</div>}
             {songErr && <div className="mt-4 text-[18px] font-bold text-[#FF8A80]">{songErr}</div>}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3"><PadLink /></div>

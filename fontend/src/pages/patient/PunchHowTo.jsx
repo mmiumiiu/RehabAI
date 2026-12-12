@@ -4,6 +4,8 @@ import PadLink from '../../components/PadLink.jsx'
 import { connectPad, usePunchPad } from '../../lib/punchPad.js'
 import { FontLink, PUNCH_FONT } from '../../components/PunchScene.jsx'
 import { HOWTO_CSS, STEPS } from '../../lib/punch/howtoSteps.js'
+import { getRhythmLevel, setRhythmLevel } from '../../lib/punch/levels.js'
+import RhythmLevelPicker from '../../components/RhythmLevelPicker.jsx'
 
 // "วิธีเล่น" shown before each boxing game. First the pad must be connected; then
 // one big animated step per screen,
@@ -44,6 +46,8 @@ export default function PunchHowTo({ game }) {
   const navigate = useNavigate()
   const steps = STEPS[game]
   const [i, setI] = useState(0)
+  const [level, setLevelState] = useState(getRhythmLevel) // rhythm only: ช้า / ปานกลาง / เร็ว
+  const setLevel = (v) => { setLevelState(v); setRhythmLevel(v) }
   const [left, setLeft] = useState(HOLD) // seconds left on this step
   const [paused, setPaused] = useState(false)
   const [count, setCount] = useState(null) // 3 | 2 | 1 | 'go' | null
@@ -78,13 +82,13 @@ export default function PunchHowTo({ game }) {
     if (count === null) return
     if (count === 'go') {
       beep(1320, 0.6)
-      const id = setTimeout(() => navigate(`/games/punch/${game}`, { replace: true, state: { autostart: true } }), 900)
+      const id = setTimeout(() => navigate(`/games/punch/${game}`, { replace: true, state: { autostart: true, level } }), 900)
       return () => clearTimeout(id)
     }
     beep(880, 0.25)
     const id = setTimeout(() => setCount(count === 1 ? 'go' : count - 1), 1000)
     return () => clearTimeout(id)
-  }, [count, game, navigate])
+  }, [count, game, navigate, level])
 
   const step = steps[i]
   if (!started) return (
@@ -98,6 +102,12 @@ export default function PunchHowTo({ game }) {
         <path d="M100 40q14 20 0 40M115 30q22 30 0 60" stroke="#7CF5C0" strokeWidth="6" fill="none" strokeLinecap="round" />
         <rect x="140" y="30" width="44" height="64" rx="8" fill="#F3F1EC" /><rect x="146" y="38" width="32" height="44" rx="3" fill="#232d5e" />
       </svg>
+      {game === 'rhythm' && (
+        <div className="mt-6">
+          <div className="text-[20px] md:text-[24px] text-[#C9CDD3] mb-3">เลือกความเร็ว</div>
+          <RhythmLevelPicker value={level} onChange={setLevel} />
+        </div>
+      )}
       <button type="button" disabled={link === 'connecting'} onClick={connectPad} className="mt-6 min-h-[72px] px-12 rounded-full bg-[#7CF5C0] text-[#0D0E11] text-[28px] font-extrabold disabled:opacity-50" style={{ boxShadow: '0 5px 0 #3aa77d' }}>
         {link === 'connecting' ? 'กำลังเชื่อมต่อ…' : 'เชื่อมต่อเป้า'}
       </button>
@@ -114,6 +124,7 @@ export default function PunchHowTo({ game }) {
       <div className="w-full max-w-[1100px] flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => navigate('/games/punch')} className="min-h-[48px] px-5 rounded-[14px] border border-[#3A3F48] text-[18px]">‹ กลับ</button>
         <div className="text-[24px] md:text-[28px] font-extrabold">วิธีเล่น · {TITLE[game]}</div>
+        {game === 'rhythm' && <RhythmLevelPicker value={level} onChange={setLevel} />}
         <div className="flex-1" />
         <PadLink />
       </div>
