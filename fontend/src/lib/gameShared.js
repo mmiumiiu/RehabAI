@@ -40,6 +40,7 @@ let actx = null
 export function sfx(kind) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)()
+    if (actx.state === 'suspended') actx.resume()
     const t = actx.currentTime
     const o = actx.createOscillator()
     const g = actx.createGain()
@@ -64,12 +65,22 @@ export function sfx(kind) {
 
 // Sounds for the boxing game, as loud as the speakers allow because the player
 // stands back from the screen. 'punch': a thud with a slap on top. 'ready': a beep.
-// 'miss': a falling two-note "wah-wah" when a ball passes without a punch.
+// 'miss': a short buzzer ("แอ้ด") when a ball passes without a punch.
 // Laptop speakers barely play anything under ~200 Hz, so the thud carries most of
 // its energy above that.
+// Call from a click (e.g. the start button) so the browser lets the game play
+// sounds later, when punches arrive from the pad rather than from a click.
+export function unlockAudio() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)()
+    if (actx.state === 'suspended') actx.resume()
+  } catch { /* audio not available */ }
+}
+
 export function punchSfx(kind) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)()
+    if (actx.state === 'suspended') actx.resume()
     const t = actx.currentTime
     const out = actx.createDynamicsCompressor() // keeps the stacked layers from clipping
     out.threshold.value = -6; out.ratio.value = 12; out.attack.value = 0.001; out.release.value = 0.1
@@ -92,16 +103,12 @@ export function punchSfx(kind) {
     }
     if (kind === 'ready') { play(tone('square', 880, 880), 0.8, 0.4, 0.5); return }
     if (kind === 'miss') {
-      const step = (f0, f1, at, d) => {
-        const o = actx.createOscillator(); o.type = 'sawtooth'
-        o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + d)
-        const g = actx.createGain()
-        g.gain.setValueAtTime(0.0001, t); g.gain.setValueAtTime(0.7, t + at)
-        g.gain.setValueAtTime(0.7, t + at + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + at + d)
-        o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + 0.02)
+      // a short harsh buzzer ("แอ้ด"): two detuned square waves, loud and flat
+      for (const f of [233, 247]) {
+        const o = actx.createOscillator(); o.type = 'square'
+        o.frequency.setValueAtTime(f, t)
+        play(o, 0.6, 0.32, 0.4)
       }
-      step(440, 392, 0, 0.18)
-      step(330, 220, 0.2, 0.35)
       return
     }
     play(tone('sine', 170, 60), 0.5, 0.04, 0.3)

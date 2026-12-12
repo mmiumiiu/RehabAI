@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
-import { fmtClock, punchSfx } from '../../lib/gameShared.js'
+import { fmtClock, punchSfx, unlockAudio } from '../../lib/gameShared.js'
 import { onPadHit, onPadPunch, sendPad, usePunchPad, voiceDb } from '../../lib/punchPad.js'
 import beatmap from '../../lib/punch/beatmap-112-easy.json'
 import PadLink from '../../components/PadLink.jsx'
@@ -111,6 +111,7 @@ export default function PunchRhythm() {
   }, [fb])
 
   const start = () => {
+    unlockAudio() // lets the miss buzzer play later, when no click is involved
     const a = audio.current
     if (!a) return
     // only start the game once the song really plays: its clock drives the balls, so a silent

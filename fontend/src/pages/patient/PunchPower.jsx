@@ -4,7 +4,7 @@ import PadLink from '../../components/PadLink.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
-import { fmtClock, punchSfx } from '../../lib/gameShared.js'
+import { fmtClock, punchSfx, unlockAudio } from '../../lib/gameShared.js'
 import { onPadHit, onPadPunch, sendPad, usePunchPad, voiceDb } from '../../lib/punchPad.js'
 import {
   ArenaBackdrop, FontLink, Glove, HudBox, PUNCH_CSS, PUNCH_FONT, PUNCH_NUM,
@@ -204,7 +204,7 @@ export default function PunchPower() {
           <div className="rounded-[28px] p-8 md:p-10 max-w-[560px] w-full text-center" style={{ background: '#17191E', border: '1px solid #3A3442' }}>
             <div className="text-[36px] font-extrabold mb-2">วัดระดับความแรง</div>
             <div className="text-[20px] text-[#C9CDD3] mb-6 leading-relaxed">ต่อยเป้าทีละ 1 ครั้ง ตรงไหนของเป้าก็ได้<br />จอจะบอกค่าแรงที่วัดได้ทันที · ทั้งหมด {TOTAL} ครั้ง</div>
-            <button type="button" disabled={!connected} onClick={() => { setPhase('wait'); startedAt.current = Date.now() }} className="min-h-[64px] px-12 rounded-[18px] bg-[#FF4B3E] text-white text-[26px] font-extrabold disabled:opacity-40">เริ่ม</button>
+            <button type="button" disabled={!connected} onClick={() => { unlockAudio(); setPhase('wait'); startedAt.current = Date.now() }} className="min-h-[64px] px-12 rounded-[18px] bg-[#FF4B3E] text-white text-[26px] font-extrabold disabled:opacity-40">เริ่ม</button>
             <div className="mt-4 text-[15px] text-[#9AA0A8]">{connected ? 'หรือต่อยเป้า 1 ครั้งเพื่อเริ่ม' : 'เชื่อมต่อเป้าก่อนเริ่มเล่น'}</div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3"><PadLink measuring /></div>
             <button type="button" onClick={() => navigate('/games/punch')} className="mt-5 text-[16px] text-[#C9CDD3] underline">กลับ</button>
