@@ -89,7 +89,7 @@ const CSS = `
 `
 
 const SAY = {
-  camera: ['ถอยออกมาให้เห็นตัว', 'ตั้งแต่หัวถึงสะโพก อยู่ในจอ'],
+  camera: ['ถอยออกมาให้เห็นตัว', 'ตั้งแต่หัวถึงสะโพก แล้วเกมจะเริ่มเอง'],
   center: ['ยืนนิ่งๆ ตรงกลาง', 'กำลังจำตำแหน่งเลนกลาง'],
   left: ['ก้าวเท้ากว้างๆ ไปทาง ซ้าย ←', 'ให้จุดเหลืองเข้าช่องซ้าย'],
   backL: ['เก่งมาก! กลับมาตรงกลาง', ''],
@@ -99,7 +99,9 @@ const SAY = {
   coin: ['กลับมาตรงกลาง เก็บเหรียญ', ''],
   ready: ['พร้อมแล้ว! ยืนตรงกลาง', 'เกมจะเริ่มเลย'],
 }
-const ORDER = ['demo', 'camera', 'center', 'left', 'backL', 'right', 'backR', 'dodge', 'coin', 'ready']
+// as soon as the camera sees the whole body the game starts (GameRunner's 3-2-1 measures the middle lane).
+// The practice steps after 'camera' are kept below but are not part of the flow.
+const ORDER = ['demo', 'camera']
 const TARGET = { left: -1, backL: 0, right: 1, backR: 0, coin: 0 }
 
 export default function RunnerGuide({ lmRef, keyLane, status, poseReady, ar, onDone }) {
@@ -115,7 +117,8 @@ export default function RunnerGuide({ lmRef, keyLane, status, poseReady, ar, onD
   const next = () => {
     setOk(false); setCount(null)
     if (step === 'center' && center == null) setCenter(bodyX(lmRef.current) ?? 0.5) // skipped: use where they stand now
-    setStep((s) => ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(s) + 1)])
+    if (ORDER.indexOf(step) >= ORDER.length - 1) { onDone(); return }
+    setStep((s) => ORDER[ORDER.indexOf(s) + 1])
   }
   const pass = () => { if (ok) return; setOk(true); sfx('coin'); setTimeout(next, 1300) }
 
@@ -221,7 +224,7 @@ export default function RunnerGuide({ lmRef, keyLane, status, poseReady, ar, onD
               <div className="mt-1 text-[18px] text-[#C9CDD3]">กำลังเตรียมระบบจับท่าทาง… รอสักครู่</div>
             )}
             <div className="flex flex-wrap justify-center gap-3 mt-4">
-              {step !== 'ready' && <button type="button" onClick={next} className="min-h-[52px] px-6 rounded-full bg-white/15 text-[18px] font-semibold">ข้ามขั้นนี้</button>}
+              {ORDER.indexOf(step) < ORDER.length - 1 && <button type="button" onClick={next} className="min-h-[52px] px-6 rounded-full bg-white/15 text-[18px] font-semibold">ข้ามขั้นนี้</button>}
               <button type="button" onClick={onDone} className="min-h-[52px] px-6 rounded-full bg-white/15 text-[18px] font-semibold">เคยเล่นแล้ว เริ่มเกมเลย</button>
             </div>
             <div className="mt-2 text-[14px] text-[#C9CDD3]">ผู้ดูแลกดปุ่มลูกศร ← → ช่วยได้</div>
@@ -291,7 +294,7 @@ function Demo({ onNext, onSkip }) {
         <div className="font-semibold text-[#C9CDD3] mt-1" style={{ fontSize: '.5em' }}>หลบกรวย · เก็บเหรียญ · ยืนตรงกลาง = เลนกลาง</div>
       </div>
       <div className="flex flex-wrap justify-center gap-3 mt-6">
-        <button type="button" onClick={onNext} className="min-h-[60px] px-9 rounded-full bg-[#E0262B] text-[22px] font-bold" style={{ boxShadow: '0 4px 0 #8e1216' }}>เปิดกล้อง ลองก้าวดู →</button>
+        <button type="button" onClick={onNext} className="min-h-[60px] px-9 rounded-full bg-[#E0262B] text-[22px] font-bold" style={{ boxShadow: '0 4px 0 #8e1216' }}>เปิดกล้อง เริ่มเล่น →</button>
         <button type="button" onClick={onSkip} className="min-h-[60px] px-7 rounded-full bg-white/15 text-[18px] font-semibold">เคยเล่นแล้ว เริ่มเกมเลย</button>
       </div>
     </div>
