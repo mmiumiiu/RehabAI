@@ -1,16 +1,16 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Users, Chat, Target } from './icons.jsx'
+import { Users, Chat } from './icons.jsx'
 import { Logo } from './ui.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const NAV = [
-  { to: '/therapist/patients', label: 'รายชื่อผู้ป่วย', icon: Users, match: '/therapist/patients', color: '#3D87E8', tint: '#E7F0FE' },
-  { to: '/therapist/punch', label: 'ผลเกมต่อยมวย', icon: Target, color: '#F47230', tint: '#FDEBDD' },
+  // a patient's boxing results (/therapist/punch?patient=…) open from the button on their page, so they count as part of the patient list
+  { to: '/therapist/patients', label: 'รายชื่อผู้ป่วย', icon: Users, match: ['/therapist/patients', '/therapist/punch'], color: '#3D87E8', tint: '#E7F0FE' },
   { to: '/therapist/messages', label: 'ข้อความ', icon: Chat, color: '#E8554D', tint: '#FDE8E4' },
 ]
 
 function isOn(match, isActive) {
-  return isActive || (match && location.pathname.startsWith(match))
+  return isActive || [].concat(match ?? []).some((m) => location.pathname.startsWith(m))
 }
 
 export default function TherapistLayout() {
