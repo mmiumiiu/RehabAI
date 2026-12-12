@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_PATIENT_ID } from '../../lib/mockData.js'
 import { punchResults, sessionHistory } from '../../lib/services.js'
-import { fmtClock } from '../../lib/gameShared.js'
+import { fmtClock, punchSfx } from '../../lib/gameShared.js'
 import { onPadHit, onPadPunch, sendPad, usePunchPad, voiceDb } from '../../lib/punchPad.js'
 import beatmap from '../../lib/punch/beatmap-112-easy.json'
 import PadLink from '../../components/PadLink.jsx'
@@ -100,7 +100,7 @@ export default function PunchRhythm() {
   useEffect(() => {
     const missed = {}
     beatmap.cues.forEach((c, i) => { if (!judged[i] && now > c.t + WINDOW) missed[i] = 'miss' })
-    if (Object.keys(missed).length) { setJudged((j) => ({ ...j, ...missed })); setCombo(0); setFb({ id: Date.now(), kind: 'miss' }) }
+    if (Object.keys(missed).length) { setJudged((j) => ({ ...j, ...missed })); setCombo(0); setFb({ id: Date.now(), kind: 'miss' }); punchSfx('miss') }
   }, [now, judged])
 
   // feedback never sticks: clear it after FB_MS (a new punch restarts the timer)
