@@ -50,6 +50,7 @@ export default function PunchRhythm() {
   const [counts, setCounts] = useState({ L: 0, R: 0 })
   const [combo, setCombo] = useState(0)
   const [fb, setFb] = useState(null) // { id, kind }
+  const [songErr, setSongErr] = useState('') // why the song didn't start, shown on the start card
   const [tap, setTap] = useState({ L: 0, R: 0 })
   const punches = useRef([]) // balls hit: { hand, offBeat, force, db } (force/db are null until the punch ends)
   const calibrated = useRef(true)
@@ -112,7 +113,14 @@ export default function PunchRhythm() {
   const start = () => {
     const a = audio.current
     if (!a) return
-    a.play().then(() => setPhase('play')).catch(() => setPhase('play'))
+    // only start the game once the song really plays: its clock drives the balls, so a silent
+    // song would leave the screen frozen with no way back to the start button
+    setSongErr('')
+    a.play().then(() => setPhase('play')).catch((err) => {
+      setSongErr(err?.name === 'NotAllowedError'
+        ? 'กดปุ่ม "เริ่มเพลง" อีกครั้งเพื่อเปิดเพลง'
+        : 'เปิดเพลงไม่ได้ ลองเช็กอินเทอร์เน็ต แล้วกดอีกครั้ง')
+    })
   }
   // straight from the how-to countdown: start the song once the pad is connected
   useEffect(() => {
@@ -187,7 +195,7 @@ export default function PunchRhythm() {
     <div className="fixed inset-0 overflow-hidden select-none text-[#F3F1EC]" style={{ fontFamily: PUNCH_FONT, background: 'radial-gradient(ellipse at 50% 28%, #3A2630 0%, #1A1520 45%, #0B0A0F 100%)' }}>
       <FontLink />
       <style>{PUNCH_CSS + RHYTHM_CSS}</style>
-      <audio ref={audio} src={SONG.src} preload="auto" onEnded={finish} />
+      <audio ref={audio} src={SONG.src} preload="auto" onEnded={finish} onError={() => setSongErr('โหลดเพลงไม่สำเร็จ ลองเช็กอินเทอร์เน็ต แล้วรีเฟรชหน้านี้')} />
       <ArenaBackdrop lanes />
 
       {/* pads */}
@@ -278,6 +286,7 @@ export default function PunchRhythm() {
             </div>
             <button type="button" disabled={!connected} onClick={start} className="min-h-[64px] px-12 rounded-[18px] bg-[#FFB020] text-[#0D0E11] text-[26px] font-extrabold disabled:opacity-40">เริ่มเพลง</button>
             {!connected && <div className="mt-4 text-[15px] text-[#9AA0A8]">เชื่อมต่อเป้าก่อนเริ่มเล่น</div>}
+            {songErr && <div className="mt-4 text-[18px] font-bold text-[#FF8A80]">{songErr}</div>}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3"><PadLink /></div>
             <div className="mt-5"><button type="button" onClick={() => navigate('/games/punch')} className="text-[16px] text-[#C9CDD3] underline">กลับ</button></div>
           </div>
