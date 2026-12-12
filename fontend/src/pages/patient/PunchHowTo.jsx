@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PadLink from '../../components/PadLink.jsx'
+import { connectPad, usePunchPad } from '../../lib/punchPad.js'
 import { FontLink, PUNCH_FONT } from '../../components/PunchScene.jsx'
 import { HOWTO_CSS, STEPS } from '../../lib/punch/howtoSteps.js'
 
-// "วิธีเล่น" shown before each boxing game: one big animated step per screen,
+// "วิธีเล่น" shown before each boxing game. First the pad must be connected; then
+// one big animated step per screen,
 // each held HOLD seconds, then a 3-2-1 countdown with beeps and straight into
 // the game. Steps live in lib/punch/howtoSteps.js.
 //   power:  gloves on → stand one arm's length away → beep, step in, punch
@@ -45,6 +47,9 @@ export default function PunchHowTo({ game }) {
   const [left, setLeft] = useState(HOLD) // seconds left on this step
   const [paused, setPaused] = useState(false)
   const [count, setCount] = useState(null) // 3 | 2 | 1 | 'go' | null
+  const { link, error } = usePunchPad()
+  const [started, setStarted] = useState(link === 'connected') // the steps start once the pad is connected
+  useEffect(() => { if (link === 'connected') setStarted(true) }, [link])
   const last = i === steps.length - 1
 
   const countdown = useCallback(() => setCount((c) => c ?? 3), [])
@@ -58,10 +63,10 @@ export default function PunchHowTo({ game }) {
 
   // each step stays HOLD seconds, then the next one; after the last, the countdown
   useEffect(() => {
-    if (paused || count !== null) return
+    if (!started || paused || count !== null) return
     const id = setInterval(() => setLeft((s) => s - 1), 1000)
     return () => clearInterval(id)
-  }, [paused, count, i])
+  }, [started, paused, count, i])
   useEffect(() => {
     if (left > 0) return
     if (last) countdown()
@@ -82,6 +87,25 @@ export default function PunchHowTo({ game }) {
   }, [count, game, navigate])
 
   const step = steps[i]
+  if (!started) return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center text-[#F3F1EC]" style={{ fontFamily: PUNCH_FONT, background: 'radial-gradient(ellipse at 50% 0%, #2a3566 0%, #141a2e 70%)' }}>
+      <FontLink />
+      <div className="text-[24px] md:text-[30px] font-bold text-[#C9CDD3]">{TITLE[game]}</div>
+      <div className="mt-2 font-extrabold leading-tight" style={{ fontSize: 'clamp(36px,6vw,68px)' }}>ขั้นแรก <span className="text-[#FFD23F]">เชื่อมต่อเป้าชก</span></div>
+      <div className="mt-3 text-[20px] md:text-[26px] text-[#C9CDD3] leading-relaxed">เปิดสวิตช์เป้า แล้วกดปุ่มด้านล่าง<br />เลือกชื่อเป้าในหน้าต่างที่ขึ้นมา</div>
+      <svg viewBox="0 0 200 120" className="w-[min(70vw,360px)] mt-6" aria-hidden="true">
+        <rect x="20" y="20" width="60" height="80" rx="18" fill="#4a5ca8" /><circle cx="50" cy="60" r="12" fill="#7CF5C0" />
+        <path d="M100 40q14 20 0 40M115 30q22 30 0 60" stroke="#7CF5C0" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <rect x="140" y="30" width="44" height="64" rx="8" fill="#F3F1EC" /><rect x="146" y="38" width="32" height="44" rx="3" fill="#232d5e" />
+      </svg>
+      <button type="button" disabled={link === 'connecting'} onClick={connectPad} className="mt-6 min-h-[72px] px-12 rounded-full bg-[#7CF5C0] text-[#0D0E11] text-[28px] font-extrabold disabled:opacity-50" style={{ boxShadow: '0 5px 0 #3aa77d' }}>
+        {link === 'connecting' ? 'กำลังเชื่อมต่อ…' : 'เชื่อมต่อเป้า'}
+      </button>
+      {error && <div role="status" className="mt-4 text-[18px] text-[#FFD23F] max-w-[640px]">{error}</div>}
+      <div className="mt-3 text-[16px] text-[#9AA0A8]">ใช้ Chrome หรือ Edge และเปิดบลูทูธไว้ · เชื่อมต่อแล้วจะเริ่มอธิบายวิธีเล่นเอง</div>
+      <button type="button" onClick={() => navigate('/games/punch')} className="mt-6 min-h-[48px] px-6 text-[18px] text-[#C9CDD3] underline">‹ กลับ</button>
+    </div>
+  )
   return (
     <div className="min-h-screen flex flex-col items-center px-4 md:px-10 py-5 text-[#F3F1EC]" style={{ fontFamily: PUNCH_FONT, background: 'radial-gradient(ellipse at 50% 0%, #2a3566 0%, #141a2e 70%)' }}>
       <FontLink />
